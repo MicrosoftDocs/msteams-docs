@@ -211,6 +211,8 @@
         href: botbuilder-migration/api-client.md
       - name: User Authentication
         href: botbuilder-migration/user-authentication.md
+    - name: Migrate from Teams SDK v1
+      href: teams-sdk-migration/migrate-from-v1.md
   - name: Teams developer CLI
     href: teams-developer-cli-overview.md
   - name: Add coding agent support
