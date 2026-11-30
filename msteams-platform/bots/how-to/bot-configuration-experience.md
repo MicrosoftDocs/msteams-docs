@@ -393,13 +393,6 @@ async def handle_config_submit(
 
 When a user reconfigures the agent, the `fetchTask` property in the app manifest initiates `config.fetch` in the agent logic. Use the same handler to support the entry points described in [Reconfigure after installation](#reconfigure-after-installation).
 
-## Best practices
-
-| Status code | Error code | Description | Developer action |
-| --- | --- | --- | --- |
-
-<!-- TODO: Add error codes -->
-
 ## Code sample
 
 | Sample name | Description | .NET | Node.js | Manifest |
