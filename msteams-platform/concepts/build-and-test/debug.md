@@ -6,9 +6,9 @@ ms.topic: article
 ms.date: 11/30/2026
 ---
 
-<a id="choose-a-test-setup-and-debug-your-teams-app"></a>
-
 # Choose a test setup and debug your Teams agent or app
+
+<a id="choose-a-test-setup-and-debug-your-teams-app"></a>
 
 Teams apps can include conversational agents or bots, tabs, and other capabilities. Choose a testing setup based on the capability you're testing. In this article, the agent or bot runtime is the server-side code that handles messages and activities. The Teams app is the complete experience defined by an app manifest and installed through an app package.
 
