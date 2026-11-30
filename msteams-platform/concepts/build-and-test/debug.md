@@ -1,14 +1,14 @@
 ---
-title: Test and Debug Your Teams Agent or App Locally or in the Cloud
+title: Test and debug your Teams app locally or in the cloud
 description: Learn options for testing and debugging Microsoft Teams agents and apps locally, through a local HTTPS tunnel in Teams, or in a cloud-hosted environment.
 ms.localizationpriority: medium
 ms.topic: article
 ms.date: 11/30/2026
 ---
 
-# Choose a test setup and debug your Teams agent or app
+<a id="choose-a-test-setup-and-debug-your-teams-agent-or-app"></a>
 
-<a id="choose-a-test-setup-and-debug-your-teams-app"></a>
+# Choose a test setup and debug your Teams app
 
 Teams apps can include conversational agents or bots, tabs, and other capabilities. Choose a testing setup based on the capability you're testing. In this article, the agent or bot runtime is the server-side code that handles messages and activities. The Teams app is the complete experience defined by an app manifest and installed through an app package.
 
