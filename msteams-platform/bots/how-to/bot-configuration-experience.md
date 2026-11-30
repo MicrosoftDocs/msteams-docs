@@ -313,7 +313,7 @@ async def handle_config_open(
     return ConfigResponse(
         config=ConfigAuth(
             suggested_actions=SuggestedActions(
-                to=[],
+                to=[ctx.activity.from_.id],
                 actions=[
                     CardAction(
                         type="openUrl",
