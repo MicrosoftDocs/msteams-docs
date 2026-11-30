@@ -5,7 +5,7 @@ description: Learn about apps for shared and private channels to securely collab
 ms.author: nickwalk
 ms.localizationpriority: high
 ms.topic: article
-ms.date: 11/26/2026
+ms.date: 11/30/2026
 ---
 
 # Agents and tab apps for shared and private channels
@@ -277,68 +277,67 @@ Your agent receives a member removed event in the following scenarios:
 
 For more information, see [Conversation events](/graph/teams-changenotifications-teammembership).
 
-If you install the agent in the team or channel, the Agents SDK receives a `conversationUpdate` activity when you add a shared channel to another team.
+If you install the agent in the team or channel, Teams SDK receives a `conversationUpdate` activity when you add a shared channel to another team.
 
-In your `AgentApplication` subclass, register handlers for the `MembersAdded` and `MembersRemoved` conversation update events. The activity passed to each handler provides the context and details of the affected users.
+Register handlers with `teams.OnMembersAdded` and `teams.OnMembersRemoved`. Each handler receives a `Context<ConversationUpdateActivity>` that provides the activity and details of the affected users.
 
-The following Agents SDK examples apply to both direct and indirect member add and remove events.
+The following C# examples use Teams SDK v2.2 or later and apply to both direct and indirect member add and remove events. For app setup and authentication configuration, see [Teams SDK code basics](concepts/sdk-code-basics.md).
 
 Member added event
 
 ```csharp
-public SharedChannelAgent(AgentApplicationOptions options) : base(options)
-{
-    OnConversationUpdate(ConversationUpdateEvents.MembersAdded, OnMembersAddedAsync);
-    OnConversationUpdate(ConversationUpdateEvents.MembersRemoved, OnMembersRemovedAsync);
-}
+using Microsoft.Teams.Apps;
 
-private static async Task OnMembersAddedAsync(
-    ITurnContext turnContext,
-    ITurnState turnState,
-    CancellationToken cancellationToken)
+WebApplicationBuilder builder = WebApplication.CreateSlimBuilder(args);
+builder.Services.AddTeamsBotApplication();
+WebApplication app = builder.Build();
+TeamsBotApplication teams = app.UseTeamsBotApplication();
+
+teams.OnMembersAdded(async (context, cancellationToken) =>
 {
-    if (turnContext.Activity.MembersAdded is not { } membersAdded)
+    if (context.Activity.MembersAdded is not { } membersAdded)
     {
         return;
     }
 
-    var agentId = turnContext.Activity.Recipient?.Id;
+    var agentId = context.Activity.Recipient?.Id;
     foreach (var member in membersAdded)
     {
         if (member.Id != agentId)
         {
-            await turnContext.SendActivityAsync(
+            await context.SendAsync(
                 $"Member {member.Name} (ID {member.Id}) added.",
-                cancellationToken: cancellationToken);
+                cancellationToken);
         }
     }
-}
+});
+
+app.Run();
 ```
 
 Member removed event
 
+Register this handler on the same `teams` instance before `app.Run()`.
+
 ```csharp
-private static async Task OnMembersRemovedAsync(
-    ITurnContext turnContext,
-    ITurnState turnState,
-    CancellationToken cancellationToken)
+teams.OnMembersRemoved(async (context, cancellationToken) =>
 {
-    if (turnContext.Activity.MembersRemoved is not { } membersRemoved)
+    if (context.Activity.MembersRemoved is not { } membersRemoved)
     {
         return;
     }
 
-    var agentId = turnContext.Activity.Recipient?.Id;
+    var agentId = context.Activity.Recipient?.Id;
     foreach (var member in membersRemoved)
     {
         if (member.Id != agentId)
         {
-            await turnContext.SendActivityAsync(
+            await context.SendAsync(
                 $"Member {member.Name} (ID {member.Id}) removed.",
-                cancellationToken: cancellationToken);
+                cancellationToken);
         }
     }
-}
+});
 ```
 
 ---
@@ -390,7 +389,7 @@ When a user installs an agent or app in a team, its channel-related [RSC permiss
 
 ## Verify agent installation in a channel
 
-When a shared channel is added to another team, the Agents SDK receives a `conversationUpdate` activity only if the agent is installed in the team. There’s no dedicated API to check if your app is part of a channel. Agents can detect when your app is added to a channel indirectly.
+When a shared channel is added to another team, Teams SDK receives a `conversationUpdate` activity only if the agent is installed in the team. There’s no dedicated API to check if your app is part of a channel. Agents can detect when your app is added to a channel indirectly.
 
 Use this `channelMemberAdded` event to trigger app-specific logic such as:
 
@@ -399,63 +398,53 @@ Use this `channelMemberAdded` event to trigger app-specific logic such as:
 * Configuring tabs
 * Starting scheduled jobs
 
-For agent scenarios, use the Microsoft 365 Agents SDK as described in the following examples. For client-side Teams app experiences, use the [Teams JavaScript client library (TeamsJS)](tabs/how-to/using-teams-client-library.md) to access team and channel context. For more information about accessing context in private and shared channels, see [Get context for your tab](tabs/how-to/access-teams-context.md).
+For agent scenarios, use Teams SDK. Register `teams.OnChannelMemberAdded` to handle the `channelMemberAdded` event. To handle channel sharing changes, register the following handlers on the `teams` instance from the earlier example before `app.Run()`. Add `using System.Text.Json;` at the top of your file.
+
+For client-side Teams app experiences, use the [Teams JavaScript client library (TeamsJS)](tabs/how-to/using-teams-client-library.md) to access team and channel context. For more information about accessing context in private and shared channels, see [Get context for your tab](tabs/how-to/access-teams-context.md).
 
 ```csharp
-protected override async Task OnConversationUpdateActivityAsync(
-    ITurnContext<IConversationUpdateActivity> turnContext,
-    CancellationToken cancellationToken)
+teams.OnChannelShared(async (context, cancellationToken) =>
+{
+    var channelData = context.Activity.ChannelData;
+    var sharedWith = channelData.Properties.Get<JsonElement[]>("sharedWithTeams")
+        ?? throw new InvalidOperationException("Channel shared event is missing sharedWithTeams.");
+
+    app.Logger.LogInformation(
+        "ChannelShared: channelId={ChannelId}, hostTeam={HostTeamId}, sharedWithCount={Count}",
+        channelData.Channel?.Id, channelData.Team?.Id, sharedWith.Length);
+
+    foreach (var team in sharedWith)
     {
-        var tcd = turnContext.Activity.GetChannelData<TeamsChannelData>();
-        var eventType = tcd?.EventType?.ToLowerInvariant();
-        var extended = turnContext.Activity.GetChannelData<SharedChannelChannelData>();
-        var raw = turnContext.Activity.ChannelData as JObject
-            ?? (turnContext.Activity.ChannelData != null
-            ? JObject.FromObject(turnContext.Activity.ChannelData)
-            : new JObject());
-            _logger.LogInformation("ConversationUpdate eventType={EventType}, channelId={ChannelId}, teamId={TeamId}",
-            eventType, tcd?.Channel?.Id, tcd?.Team?.Id);
-            switch (eventType)
-            {
-                case "channelshared":
-                {
-                    var hostTeam = extended?.Team; 
-                    var sharedWith = extended?.SharedWithTeams ?? new List<TeamInfoEx>();
-                    
-                    _logger.LogInformation("ChannelShared: hostTeam={HostTeamId}, sharedWithCount={Count}",
-                        hostTeam?.Id, sharedWith.Count);
-                    foreach (var team in sharedWith)
-                    {
-                        _logger.LogInformation("SharedWithTeam: id={Id}, name={Name}, aadGroupId={AadGroupId}, tenantId={TenantId}",
-                            team.Id, team.Name, team.AadGroupId, team.TenantId);
-                    }
-                    await turnContext.SendActivityAsync(
-                        MessageFactory.Text($" Channel shared with {sharedWith.Count} team(s)."),
-                        cancellationToken);
-                    break;
-                }
-                case "channelunshared":
-                {
-                    var unsharedFrom = extended?.UnsharedFromTeams ?? new List<TeamInfoEx>();
-                    _logger.LogInformation("ChannelUnshared: unsharedFromCount={Count}", unsharedFrom.Count);
-                    foreach (var team in unsharedFrom)
-                    {
-                        _logger.LogInformation("UnsharedFromTeam: id={Id}, name={Name}, aadGroupId={AadGroupId}, tenantId={TenantId}",
-                            team.Id, team.Name, team.AadGroupId, team.TenantId);
-                    }
-                    await turnContext.SendActivityAsync(
-                        MessageFactory.Text($" Channel unshared from {unsharedFrom.Count} team(s)."),
-                        cancellationToken);
-                    break;
-                }
-                default:
-                    break;
-            }
-            await base.OnConversationUpdateActivityAsync(turnContext, cancellationToken);
-        }
+        app.Logger.LogInformation("SharedWithTeam: {Team}", team);
+    }
+
+    await context.SendAsync(
+        $"Channel shared with {sharedWith.Length} team(s).",
+        cancellationToken);
+});
+
+teams.OnChannelUnshared(async (context, cancellationToken) =>
+{
+    var channelData = context.Activity.ChannelData;
+    var unsharedFrom = channelData.Properties.Get<JsonElement[]>("unsharedFromTeams")
+        ?? throw new InvalidOperationException("Channel unshared event is missing unsharedFromTeams.");
+
+    app.Logger.LogInformation(
+        "ChannelUnshared: channelId={ChannelId}, hostTeam={HostTeamId}, unsharedFromCount={Count}",
+        channelData.Channel?.Id, channelData.Team?.Id, unsharedFrom.Length);
+
+    foreach (var team in unsharedFrom)
+    {
+        app.Logger.LogInformation("UnsharedFromTeam: {Team}", team);
+    }
+
+    await context.SendAsync(
+        $"Channel unshared from {unsharedFrom.Length} team(s).",
+        cancellationToken);
+});
 ```
 
-Register a conversation update route with the Agents SDK and inspect `activity.channelData.eventType`. A `channelshared` event identifies teams in `activity.channelData.sharedWithTeams`, and a `channelunshared` event identifies teams in `activity.channelData.unsharedFromTeams`. Use the host team, channel, and tenant identifiers from the same channel data payload to scope your app-specific logic.
+Teams SDK routes channel sharing events to `OnChannelShared` and `OnChannelUnshared`. The affected teams are available in the channel data extension properties `sharedWithTeams` and `unsharedFromTeams`, respectively. Use `ChannelData.Properties.Get<T>()` to deserialize these arrays without custom Bot Builder models. Use the host team, channel, and tenant identifiers from the same channel data payload to scope your app-specific logic.
 
 ## Authenticate external users to access app content in SharePoint
 
@@ -468,7 +457,7 @@ Complete this step when your app stores content in the SharePoint site of the te
 
 ### [Agents](#tab/agents1)
 
-To retrieve the host tenant ID for any event or action payload received by an agent, use `turnContext.activity.conversation.tenantId`.
+To retrieve the host tenant ID for an event or action payload received by an agent using Teams SDK for C#, use `context.Activity.TenantId`. This property reads the tenant ID from the conversation or, if absent, from the channel data.
 
 ---
 
