@@ -55,15 +55,17 @@ Although you can use any tool of your choice, we use and recommend [ngrok](https
 To set up ngrok to expose your app's locally running services, follow these steps:
 
 1. Go to the directory where you have ngrok.exe installed in a terminal application. You may want to add it as a path variable to avoid this step.
-2. Run, for example, `ngrok http 3978 --host-header=localhost:3978`, or replace the port number as needed.
+2. Run `ngrok http 3978 --host-header=localhost:3978` to expose a local service running on port `3978`. If your service uses a different port, replace both occurrences of `3978` with that port number before running the command. <br>
    This launches ngrok to listen on the port you specify. In return, it gives you an externally addressable URL valid for as long as ngrok is running.
 
 > [!NOTE]
 > If you stop and restart ngrok, the URL changes.
 
-To use ngrok in your project based on the capabilities you're using, you must replace all URL references in your code, configuration, and manifest.json file to use this URL endpoint.
+Update the URLs for your locally hosted services to use the ngrok HTTPS address. Depending on your app’s capabilities, these URLs may appear in your code, configuration files, or `manifest.json`. Preserve the required URL paths and leave unrelated URLs unchanged.
 
-For an agent or bot built with Teams SDK, update the messaging endpoint in its bot registration to the ngrok HTTPS URL followed by `/api/messages`, for example, `https://2d1224fb.ngrok.io/api/messages`. A conversational agent also uses a bot registration to configure message delivery. Keep the agent or bot runtime and ngrok running. Then upload and install the Teams app package that includes the agent or bot. Send it a message in Teams to verify connectivity and Teams-specific functionality.
+For an agent or bot built with Teams SDK, also update the messaging endpoint in its bot registration. This setting tells Teams where to deliver messages to the locally running agent or bot. Set it to the ngrok HTTPS address followed by `/api/messages`, for example, `https://2d1224fb.ngrok.io/api/messages`.
+
+After updating these settings, keep the agent or bot runtime and ngrok running. Upload and install the Teams app package that includes the agent or bot, then send it a message in Teams to verify connectivity and test Teams-specific functionality.
 
 To update an existing bot registration in [Developer Portal for Teams](https://dev.teams.microsoft.com):
 
@@ -87,7 +89,7 @@ You can use any externally addressable service to host your development and prod
 
 To load and run your experience within Teams, create a Teams app package and upload it into Teams. The package includes the app manifest that defines the app's capabilities; it doesn't contain the agent or bot runtime code. Packaging and uploading aren't required for testing in Agents Playground. Always test your Teams app in the Teams client before moving it to production. For more information, see:
 
-* [Create the package for your Microsoft Teams app](~/concepts/build-and-test/apps-package.md).
+* [Create the package for your Microsoft Teams app](apps-package.md).
 * [Upload your app in Microsoft Teams](~/concepts/deploy-and-publish/apps-upload.md).
 
 ## Next step
