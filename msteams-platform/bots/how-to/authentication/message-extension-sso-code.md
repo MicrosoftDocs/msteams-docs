@@ -605,7 +605,7 @@ For more information, see [Validate tokens](/entra/identity-platform/access-toke
 | Sample name | Description | Node.js | C# | Python |
 | --- | --- | --- | --- | --- |
 | Teams SDK message extensions | Search, action commands, and link unfurling with Teams SDK, without SSO. | [View](https://github.com/microsoft/teams.ts/tree/main/examples/message-extensions) | NA | NA |
-| Message extension search with SSO (Bot Framework SDK) | Search command that signs the user in with SSO and returns results. Uses Bot Framework SDK, not Teams SDK. | [View](https://github.com/OfficeDev/Microsoft-Teams-Samples/tree/main/samples/msgext-search-sso-config/nodejs) | [View](https://github.com/OfficeDev/Microsoft-Teams-Samples/tree/main/samples/msgext-search-auth-config/csharp) | NA |
+| Bot Message Extensions | This sample demonstrates a search-based messaging extension in Microsoft Teams that allows users to search for Wikipedia articles. The extension supports search commands, item selection, and link unfurling. | | [View](https://github.com/OfficeDev/Microsoft-Teams-Samples/blob/main/samples/TeamsSDK/bot-message-extensions/nodejs/bot-message-extensions/README.md) | [View](https://github.com/OfficeDev/Microsoft-Teams-Samples/blob/main/samples/TeamsSDK/bot-message-extensions/dotnet/bot-message-extensions/README.md) | [View](https://github.com/OfficeDev/Microsoft-Teams-Samples/blob/main/samples/TeamsSDK/bot-message-extensions/python/bot-message-extensions/README.md) |
 
 ## See also
 
