@@ -10,13 +10,14 @@ ms.date: 11/30/2026
 
 <a id="choose-a-test-setup-and-debug-your-teams-agent-or-app"></a>
 
-Teams apps can include conversational agents or bots, tabs, and other capabilities. Choose a testing setup based on the capability you're testing. In this article, the agent or bot runtime is the server-side code that handles messages and activities. The Teams app is the complete experience defined by an app manifest and installed through an app package.
+Teams apps can include conversational agents or bots, tabs, and other capabilities. Choose one of the following testing setups based on the capability you're testing and whether you need to validate it inside Teams:
 
-* **Purely local**: For agents and bots with a locally running messaging endpoint, you can test your experience in [Microsoft 365 Agents Playground](~/toolkit/debug-your-agents-playground.md), a local testing environment that simulates agent and bot interactions without tunneling or Teams app and bot registration. Agents Playground doesn't support declarative agents. For other content, you can run locally in your browser and address content through `http://localhost`.
-* **Locally hosted in Teams**: Run your app's services locally and expose them through an HTTPS tunnel using [Microsoft dev tunnels](/azure/developer/dev-tunnels/get-started). Then [create a Teams app package](~/concepts/build-and-test/apps-package.md) and [upload it to Teams](~/concepts/deploy-and-publish/apps-upload.md). You can interact with the app in the Teams client while debugging its locally running services.
-* **Cloud-hosted in Teams**: Host your app's services on an externally accessible server or cloud provider of your choice. Then [create a Teams app package](~/concepts/build-and-test/apps-package.md) and [upload it to Teams](~/concepts/deploy-and-publish/apps-upload.md) to test the complete experience.
+- **Purely local**: Use [Microsoft 365 Agents Playground](https://learn.microsoft.com/en-us/microsoftteams/platform/toolkit/debug-your-agents-playground) to test agents and bots that expose a local messaging endpoint. It simulates conversations without requiring a tunnel or Teams app and bot registration. Declarative agents aren't supported in this environment. For web content, run it locally and open it in your browser using `http://localhost`.
+- **Locally hosted in Teams**: Run your app's services locally and expose them through an HTTPS tunnel using [Microsoft dev tunnels](https://learn.microsoft.com/en-us/azure/developer/dev-tunnels/get-started). Then [create a Teams app package](https://learn.microsoft.com/en-us/microsoftteams/platform/concepts/build-and-test/apps-package) and [upload it to Teams](https://learn.microsoft.com/en-us/microsoftteams/platform/concepts/deploy-and-publish/apps-upload). Interact with the app in Teams while debugging its services locally. You can use IDE breakpoints and step debugging in both this setup and purely local testing.
+- **Cloud-hosted in Teams**: Host your app's services on an externally accessible server or cloud provider of your choice. Then [create a Teams app package](https://learn.microsoft.com/en-us/microsoftteams/platform/concepts/build-and-test/apps-package) and [upload it to Teams](https://learn.microsoft.com/en-us/microsoftteams/platform/concepts/deploy-and-publish/apps-upload) to validate the app against its cloud-hosted services.
 
-Run the experience from your own computer for purely local or local Teams testing. By doing this, you can compile and run within your integrated development environment and take full advantage of techniques, such as breakpoints and step debugging.
+
+The following sections explain how to configure each setup.
 
 > [!NOTE]
 > For production-scale debugging and testing, we recommend that you follow your own company guidelines to ensure you are able to support testing, staging, and deployment through your own processes.
