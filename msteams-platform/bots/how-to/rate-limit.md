@@ -4,7 +4,7 @@ description: Learn how to optimize agent with rate limiting, detect transient ex
 ms.topic: article
 ms.localizationpriority: medium
 ms.owner: angovil
-ms.date: 10/08/2026
+ms.date: 11/30/2026
 ---
 
 # Rate limiting for agents
@@ -17,6 +17,8 @@ As the exact values of rate limits are subject to change, your application must 
 
 ## Handle rate limits
 
+Regardless of the SDK you use, check the HTTP status code exposed by the response or SDK exception to detect rate limits.
+
 When an API returns an `HTTP 429 Too Many Requests` response, wait for the period specified in the `Retry-After` response header before you retry the request. If the response doesn't include a `Retry-After` header, use an exponential backoff with random jitter and a bounded number of retries.
 
 ## Handle `HTTP 429` responses
@@ -26,7 +28,31 @@ You must take simple precautions to avoid receiving `HTTP 429` responses. For ex
 Using an exponential backoff with random jitter prevents multiple requests from colliding again when they're retried. Store the retry values and strategy in a configuration file so you can fine-tune them at runtime.
 
 > [!NOTE]
-> In addition to error code **429**, retry error codes **412**, **502**, **503**, and **504**.
+> In addition to error code **429**, retry error codes **412**, **502**, and **504**.
+
+## Backoff example
+
+The following SDK-agnostic pseudocode handles `HTTP 429` responses with up to three retries. Adapt `sendRequest` to expose the HTTP status and headers from your SDK's response or exception. Other failures and exhausted retries are surfaced to the caller.
+
+```text
+maxRetries = 3
+baseDelay = 2 seconds
+maxDelay = 20 seconds
+
+for attempt = 0 to maxRetries (inclusive):
+    response = sendRequest()
+    if response.isSuccess:
+        return response
+    if response.status != 429 or attempt == maxRetries:
+        raise requestError(response)
+
+    delay = parseRetryAfter(response.headers)
+    if delay is missing:
+        delay = random(0, min(maxDelay, baseDelay * 2^attempt))
+    await wait(delay)
+```
+
+In this example, `parseRetryAfter` converts a valid `Retry-After` header, expressed as seconds or an HTTP date, to a nonnegative delay. It returns no value if the header is absent or invalid. The maximum delay applies only to the fallback backoff, not to the server's `Retry-After` value.
 
 For more information, see [Transient fault handling](/azure/architecture/best-practices/transient-faults) and [Retry pattern](/azure/architecture/patterns/retry).
 
@@ -63,9 +89,6 @@ The following table provides the per agent per thread limits:
 | Get conversations | 30 | 120 |
 | Get conversations | 3600 | 3600 |
 
->[!NOTE]
-> Previous versions of `TeamsInfo.getMembers` and `TeamsInfo.GetMembersAsync` APIs are being deprecated. They are throttled to five requests per minute and return a maximum of 10K members per team. To update your implementation to use paginated member retrieval, see [Get Teams specific context for your agent](get-teams-context.md).
-
 You can also handle rate limit using the per thread limit for all agents.
 
 ## Per thread limit for all agents
@@ -95,4 +118,3 @@ The following table provides the per thread limit for all agents:
 ## See also
 
 * [Build agents for Teams](../what-are-bots.md)
-* [Manage a long-running operation](/azure/bot-service/bot-builder-howto-long-operations-guidance?view=azure-bot-service-4.0&preserve-view=true)
