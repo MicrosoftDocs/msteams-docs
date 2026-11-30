@@ -2,7 +2,7 @@
 title: Use threads in channels and one-on-one agent chats
 description: Learn why agents should use threads, identify incoming message placement, and send responses to the main conversation or a thread.
 ms.topic: how-to
-ms.date: 11/13/2026
+ms.date: 11/17/2026
 zone_pivot_groups: teams-sdk-languages
 ---
 
@@ -102,20 +102,28 @@ Take `chat_or_channel_id` from `channel_data.chat.id` or `channel_data.channel.i
 
 ::: zone-end
 
-### Sending a reply
+### Reply in a thread
 
 The following examples show how to send a thread reply (L2) in a chat. They assume you've initialized a Teams SDK app and use the app-level methods to explicitly reply in the thread. For channels, use the channel ID as indicated in the table above.
 
 When responding as an agentic user, app-level send and reply methods require you to pass the agentic identity explicitly, even when called inside an incoming activity handler. Context-level methods use the incoming activity's identity automatically. For more information, see [Receiving and sending messages as an Agentic User](../../../concepts/agentic-identity/receiving-sending-messages.md).
 
+App-level methods aren't tied to an incoming activity, so they need to know which service URL to send to. Use the service URL from the activity you're responding to. With a wrong or incomplete URL, a thread reply can post at the top level or return a 404.
+
 ::: zone pivot="teams-sdk-typescript"
 
 Use Teams SDK version 2.2 or later for these examples.
 
-Configure the app's `serviceUrl` with the destination's full incoming service URL before using app-level methods. These methods use the app configuration, then `SERVICE_URL`, then `https://smba.trafficmanager.net/teams`; they don't take a per-call URL or automatically use the incoming activity's URL.
+Configure the app's `serviceUrl` with the destination's full service URL before using app-level methods. The `serviceUrl` you set applies to every `app.send` and `app.reply` call on that app, whichever conversation they target. To send to a destination with a different service URL, you need a separate `App` instance.
 
 ```typescript
 import { getAgenticIdentity } from '@microsoft/teams.api';
+
+const app = new App({
+  serviceUrl: '<incoming service URL>',
+});
+
+app.start();
 
 app.on('message', async (ctx) => {
   const activity = ctx.activity;
@@ -126,7 +134,7 @@ app.on('message', async (ctx) => {
   }
 
   await app.reply(chatId, rootMessageId, 'Let us plan your trip in this thread.', {
-    agenticIdentity: getAgenticIdentity(activity.recipient),
+    agenticIdentity: getAgenticIdentity(activity.recipient), // agentic user only
   });
 });
 ```
@@ -135,7 +143,7 @@ To start a separate discussion at L1, use `app.send(chatId, message)` instead of
 
 ```typescript
 await app.send(chatId, 'A new travel policy is available.', {
-  agenticIdentity: getAgenticIdentity(activity.recipient),
+  agenticIdentity: getAgenticIdentity(activity.recipient), // agentic user only
 });
 ```
 
@@ -162,7 +170,7 @@ app.OnMessage(async (ctx, cancellationToken) =>
         rootMessageId,
         "Let us plan your trip in this thread.",
         serviceUrl: activity.ServiceUrl,
-        agenticIdentity: activity.Recipient?.GetAgenticIdentity(),
+        agenticIdentity: activity.Recipient?.GetAgenticIdentity(), // agentic user only
         cancellationToken: cancellationToken);
 });
 ```
@@ -174,7 +182,7 @@ await app.SendAsync(
     chatId,
     "A new travel policy is available.",
     serviceUrl: activity.ServiceUrl,
-    agenticIdentity: activity.Recipient?.GetAgenticIdentity(),
+    agenticIdentity: activity.Recipient?.GetAgenticIdentity(), // agentic user only
     cancellationToken: cancellationToken);
 ```
 
@@ -204,7 +212,7 @@ async def handle_message(ctx: ActivityContext[MessageActivity]):
         root_message_id,
         "Let us plan your trip in this thread.",
         service_url=activity.service_url,
-        agentic_identity=activity.recipient.agentic_identity,
+        agentic_identity=activity.recipient.agentic_identity, # agentic user only
     )
 ```
 
@@ -215,7 +223,7 @@ await app.send(
     chat_id,
     "A new travel policy is available.",
     service_url=activity.service_url,
-    agentic_identity=activity.recipient.agentic_identity,
+    agentic_identity=activity.recipient.agentic_identity, # agentic user only
 )
 ```
 
