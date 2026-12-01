@@ -94,7 +94,6 @@ If you don't have an account, or you aren't sure about your permissions, you can
 >
 > If you don't have a Microsoft 365 account, you can proceed to [Next steps](#next-steps) to continue working on your code and complete the rest of this quickstart later. See [Microsoft 365 Developer Program](/office/developer-program/microsoft-365-developer-program) for information about getting a developer sandbox subscription that you can use to try your app in Teams.
 
-
 Log in to your Microsoft 365 work or school account from the Teams developer CLI.
 
 ```console
