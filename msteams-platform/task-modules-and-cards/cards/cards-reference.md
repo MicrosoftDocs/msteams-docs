@@ -3,7 +3,7 @@ title: Create & Explore Card Types in Teams
 description: In this module, learn about cards and card actions available to bots in Teams, and how to create hero, thumbnail, and Adaptive Cards.
 ms.localizationpriority: high
 ms.topic: reference
-ms.date: 10/13/2026
+ms.date: 12/01/2026
 ---
 
 # Types of cards
