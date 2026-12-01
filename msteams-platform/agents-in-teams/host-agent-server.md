@@ -186,7 +186,7 @@ expressApp.get('/health', (_req, res) => {
 });
 
 // 2. Wrap it in the ExpressAdapter.
-const adapter = new ExpressAdapter(httpServer);
+const adapter = new ExpressAdapter(expressApp);
 
 // 3. Create the Teams app with the adapter.
 const app = new App({ httpServerAdapter: adapter });

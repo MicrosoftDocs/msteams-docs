@@ -2,7 +2,7 @@
 title: AI Content Labels
 description: Learn how to add AI labels, citations, and sensitivity labels to agent messages built using Teams SDK.
 ms.topic: article
-ms.date: 09/27/2026
+ms.date: 11/30/2026
 zone_pivot_groups: teams-sdk-languages
 ---
 
@@ -109,7 +109,7 @@ Citations in your agent's messages can include the following:
 
 * **In-text citations** denote the citation numbers added to the agent message in the [#] format, each corresponding to a reference. A citation can be inserted anywhere within the text.
 * **Details of the citation reference** include the title, icon, keywords, abstract, hyperlink, sensitivity information, and a button to open a modal window with additional content. References appear as pop-up windows for each in-text citation.
-* **Sensitivity labels to citations** indicate the confidentiality of the citation content referenced and aren't added automatically. To add sensitivity labels for citations, see [add sensitivity label](#add-sensitivity-label).
+* **Sensitivity labels to citations** indicate the confidentiality of the citation content referenced and aren't added automatically.
 * **Modal window with additional content** renders an Adaptive Card without any interactive items.
 
 > [!NOTE]
@@ -120,30 +120,60 @@ Citations in your agent's messages can include the following:
 
 ### Add citations
 
-If you're using **Teams SDK** to build your agent, Use `addCitation()` to include in-text references and citation metadata in your message. Following is an example code snippet:
+::: zone pivot="teams-sdk-typescript"
 
-# [C# SDK v2.1](#tab/csharp)
+Use `addCitation()` to include in-text references and citation metadata in your message.
 
-```csharp
-async Task SendCitations(Context<MessageActivity> context, CancellationToken cancellationToken)
-{
-    var message = new MessageActivityInput()
-        .WithText("Hey I'm a friendly AI agent. This message is generated through AI [1]");
-
-    message.AddCitation(1, new CitationAppearance
-    {
-        Name = "AI messages agent",
-        Url = new Uri("https://example.com/claim-1"),
-        Abstract = "Excerpt description",
-        Keywords = new List<string> { "keyword 1", "keyword 2", "keyword 3" },
-        Icon = CitationIcons.MicrosoftWord
-    });
-
-    await context.SendAsync(message, cancellationToken);
-}
+```typescript
+app.message(/citation/i, async ({ send }) => {
+  const card = new AdaptiveCard(new TextBlock("Adaptive Card text"))
+    .withOptions({ version: "1.6" });
+  const appearance: CitationAppearance = {
+    name: "AI messages agent",
+    url: "https://example.com/claim-1",
+    abstract: "Excerpt description",
+    text: JSON.stringify(card),
+    keywords: ["keyword 1", "keyword 2", "keyword 3"],
+    icon: "Microsoft Word",
+  };
+  await send(
+    new MessageActivity("Hey I'm a friendly AI agent. This message is generated through AI [1]")
+      .addCitation(1, appearance)
+  );
+});
 ```
 
-# [C# SDK<2.1(legacy)](#tab/csharp-legacy)
+::: zone-end
+
+::: zone pivot="teams-sdk-python"
+
+Use `add_citation()` to include in-text references and citation metadata in your message.
+
+```python
+@app.on_message_pattern(re.compile(r"citation", re.IGNORECASE))
+async def add_citations(ctx: ActivityContext[MessageActivity]):
+    await ctx.send(
+        MessageActivityInput(
+            text="Hey I'm a friendly AI agent. This message is generated through AI [1]",
+        ).add_citation(
+            position=1,
+            appearance=CitationAppearance(
+                name="AI messages agent",
+                url="https://example.com/claim-1",
+                abstract="Excerpt description",
+                text=AdaptiveCard(version="1.6", body=[TextBlock(text="Adaptive Card text")]).model_dump_json(by_alias=True, exclude_none=True),
+                keywords=["keyword 1", "keyword 2", "keyword 3"],
+                icon=CitationIconName.MICROSOFT_WORD,
+            ),
+        )
+    )
+ ```
+
+::: zone-end
+
+::: zone pivot="teams-sdk-csharp"
+
+Use `AddCitation()` to include in-text references and citation metadata in your message.
 
 ```csharp
 async Task SendCitations(IContext context)
@@ -166,50 +196,7 @@ async Task SendCitations(IContext context)
 }
 ```
 
-# [JavaScript](#tab/javascript)
-
-```javascript
-app.message(/citation/i, async ({ send }) => {
-  const card = new AdaptiveCard(new TextBlock("Adaptive Card text"))
-    .withOptions({ version: "1.6" });
-  const appearance: CitationAppearance = {
-    name: "AI messages agent",
-    url: "https://example.com/claim-1",
-    abstract: "Excerpt description",
-    text: JSON.stringify(card),
-    keywords: ["keyword 1", "keyword 2", "keyword 3"],
-    icon: "Microsoft Word",
-  };
-  await send(
-    new MessageActivity("Hey I'm a friendly AI agent. This message is generated through AI [1]")
-      .addCitation(1, appearance)
-  );
-});
-```
-
-# [Python](#tab/python)
-
-```python
-@app.on_message_pattern(re.compile(r"citation", re.IGNORECASE))
-async def add_citations(ctx: ActivityContext[MessageActivity]):
-    await ctx.send(
-        MessageActivityInput(
-            text="Hey I'm a friendly AI agent. This message is generated through AI [1]",
-        ).add_citation(
-            position=1,
-            appearance=CitationAppearance(
-                name="AI messages agent",
-                url="https://example.com/claim-1",
-                abstract="Excerpt description",
-                text=AdaptiveCard(version="1.6", body=[TextBlock(text="Adaptive Card text")]).model_dump_json(by_alias=True, exclude_none=True),
-                keywords=["keyword 1", "keyword 2", "keyword 3"],
-                icon=CitationIconName.MICROSOFT_WORD,
-            ),
-        )
-    )
- ```
-
----
+::: zone-end
 
 | Property | Type | Required | Description |
 | -- | -- | -- | -- |
@@ -242,7 +229,7 @@ After you enable citations, the agent message includes in-text citations and ref
 
 ## Sensitivity label
 
-Agent responses might contain confidential information or be accessible only to certain individuals within the organization. Add a sensitivity label to help users identify the confidentiality of a message, enabling them to exercise caution when sharing it.
+Agent messages might contain confidential information or be accessible only to certain individuals within the organization. Use sensitivity labels to mark these message with Microsoft Purview labels, helping users understand the sensitivity of a message and enabling them to exercise caution when sharing it.
 
 # [Desktop](#tab/desktop)
 
@@ -254,93 +241,77 @@ Agent responses might contain confidential information or be accessible only to 
 
 ---
 
-> [!NOTE]
-> Add a sensitivity label to your agent's messages only when they contain sensitive information.
+::: zone pivot="teams-sdk-typescript"
 
-### Add sensitivity label
+Labels must be configured in Microsoft Purview before they can be used. Add a message-level label with `addSensitivityLabel`, passing the Purview label ID as `'@id'`, which is sent to Teams as `@id`. Calling it again replaces the previous label. To label an individual source, set `usageInfo` on the citation appearance.
 
-For agents built using **Teams SDK**, add a sensitivity label to your agent message by modifying the message to include `usageInfo` in the `entities` object.
+```typescript
+const labelId = '<purview-label-id>';
 
-The following code snippet shows how to add sensitivity labels to both agent messages and citation reference:
-
-# [Agent message](#tab/botmessage)
-
-```javascript
-await context.sendActivity({
-  type: ActivityTypes.Message,
-  text: `Hey, I'm a friendly AI agent. This message is generated through AI [1]`,
-  entities: [
-    {
-      type: "https://schema.org/Message",
-      "@type": "Message",
-      "@context": "https://schema.org",
-      usageInfo: {
-        "@type": "CreativeWork",
-        name: "Sensitivity title",
-        description: "Sensitivity description",
-      },
-    },
-  ],
-});
+const reply = new MessageActivityInput('Here is the quarterly summary [1].')
+  .addSensitivityLabel({ '@id': labelId, name: 'Confidential' })
+  .addCitation(1, {
+    name: 'Quarterly report',
+    abstract: 'Revenue and forecast for the quarter.',
+    usageInfo: { '@id': labelId, name: 'Confidential' },
+  });
 ```
 
-# [Citation reference](#tab/citationref)
+- `name` is optional but recommended. Teams shows it when it cannot resolve `@id`, for example for a deleted label, and shows no label at all if there is no `name` either. Set it whenever you set `description`, because Teams can reject a message whose label has a description but no name.
+- The sensitivity label, the AI-generated label, and citations are all written to the same root message entity, so an activity always carries exactly one root message entity, regardless of the order you call them in.
 
-```javascript
-await context.sendActivity({
-  type: ActivityTypes.Message,
-  text: `Hey, I'm a friendly AI agent. This message is generated through AI [1]`,
-  entities: [
-    {
-      type: "https://schema.org/Message",
-      "@type": "Message",
-      "@context": "https://schema.org",
-      usageInfo: {
-        "@type": "CreativeWork",
-        name: "Sensitivity title",
-        description: "Sensitivity description",
-      },
-      citation: [
-        {
-          "@type": "Claim",
-          position: 1,
-          appearance: {
-            "@type": "DigitalDocument",
-            name: "AI agent",
-            url: "https://example.com/claim-1",
-            usageInfo: {
-              "@type": "CreativeWork",
-              "@id": "sensitivity1",
-              name: "Sensitivity title",
-              description: "Sensitivity description",
-            },
-          },
-        },
-      ],
-    },
-  ],
-});
+::: zone-end
+
+::: zone pivot="teams-sdk-python"
+
+Labels must be configured in Microsoft Purview before they can be used. Add a message-level label with `add_sensitivity_label`, passing the Purview label ID as `at_id`, which is sent to Teams as `@id`. Calling it again replaces the previous label. To label an individual source, set `usage_info` on the citation appearance.
+
+```python
+from microsoft_teams.api import CitationAppearance, MessageActivityInput, SensitivityUsageInfo
+
+label_id = "<purview-label-id>"
+
+reply = (
+    MessageActivityInput(text="Here is the quarterly summary [1].")
+    .add_sensitivity_label(SensitivityUsageInfo(at_id=label_id, name="Confidential"))
+    .add_citation(
+        position=1,
+        appearance=CitationAppearance(
+            name="Quarterly report",
+            abstract="Revenue and forecast for the quarter.",
+            usage_info=SensitivityUsageInfo(at_id=label_id, name="Confidential"),
+        ),
+    )
+)
 ```
 
----
+- `name` is optional but recommended. Teams shows it when it cannot resolve `@id`, for example for a deleted label, and shows no label at all if there is no `name` either. Set it whenever you set `description`, because Teams can reject a message whose label has a description but no name.
+- The sensitivity label, the AI-generated label, and citations are all written to the same root message entity, so an activity always carries exactly one root message entity, regardless of the order you call them in.
 
-| Property | Type | Required | Description |
-| -- | -- | -- | -- |
-| `usageInfo.@type` | String | ✔️ | Enables the sensitivity label in the agent message. |
-| `citation.usageInfo.@id` | String | ✔️ | Enables the sensitivity label in the citation reference. It's required when adding sensitivity label to citation reference. |
-| `usageInfo.name` | String | ✔️ | Specifies the title of the sensitivity label. |
-| `usageInfo.description` | String | | Specifies the pop-up window message that appears when a user hovers over the sensitivity label. |
+::: zone-end
 
-After you add the sensitivity label, your agent message displays a shield icon. Users can hover over the icon to see a disclaimer about the message's sensitivity.
+::: zone pivot="teams-sdk-csharp"
 
-### Error handling
+Labels must be configured in Microsoft Purview before they can be used. Add a message-level label with `AddSensitivityLabel`, passing the Purview label ID as `Id`, which is sent to Teams as `@id`. Calling it again replaces the previous label. To label an individual source, set `SensitivityUsageInfo` on the citation appearance.
 
-| Error code | Description |
-| --- | --- |
-| 400 | Multiple root message entities found under `entities` array. |
-| 400 | Error parsing message entity from `entities` array. |
-| 400 | Citation level `usageInfo.@id` value doesn't match the message level `usageInfo.@id` in at least one instance. |
-| 400 | There are multiple citation-level `usageInfo` properties with the same `@id`, but their `name` and `description` properties are different. |
+```csharp
+string labelId = "<purview-label-id>";
+
+MessageActivityInput reply = new MessageActivityInput()
+    .WithText("Here is the quarterly summary [1].")
+    .AddSensitivityLabel(new SensitivityUsageInfo { Id = labelId, Name = "Confidential" })
+    .AddCitation(1, new CitationAppearance
+    {
+        Name = "Quarterly report",
+        Abstract = "Revenue and forecast for the quarter.",
+        SensitivityUsageInfo = new SensitivityUsageInfo { Id = labelId, Name = "Confidential" }
+    });
+```
+
+- `Name` is optional but recommended. Teams shows it when it cannot resolve `@id`, for example for a deleted label, and shows no label at all if there is no `Name` either. Set it whenever you set `Description`, because Teams can reject a message whose label has a description but no name.
+- The sensitivity label, the AI-generated label, and citations are all written to the same root message entity, so an activity always carries exactly one root message entity, regardless of the order you call them in.
+
+::: zone-end
 
 ## Code sample
 
