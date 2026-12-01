@@ -5,7 +5,7 @@ ms.localizationpriority: high
 ms.topic: article
 ms.owner: vichug
 ms.author: nickwalk
-ms.date: 09/07/2026
+ms.date: 11/30/2026
 ---
 
 # Get meeting transcripts and recordings using Graph APIs
@@ -68,6 +68,20 @@ For more information about the organization-wide application permissions that ca
 >[!NOTE]
 >
 >App-based permissions and user delegated permissions are allowed for ad hoc calls.
+
+##### Application access policy and ad hoc calls
+
+An [application access policy](/graph/cloud-communication-online-meeting-application-access-policy) restricts which users' online meetings an app with application permissions can access. Ad hoc calls aren't online meetings, so application access policies don't apply to them. When your app uses the `CallTranscripts.Read.All` or `CallRecordings.Read.All` application permission, an application access policy assigned to your app doesn't restrict the following APIs:
+
+- `users/{userId}/adhocCalls/getAllTranscripts`
+- `users/{userId}/adhocCalls/getAllRecordings`
+- `users/{userId}/adhocCalls/{callId}/transcripts/{transcriptId}` and its `content`
+- `users/{userId}/adhocCalls/{callId}/recordings/{recordingId}` and its `content`
+
+With application permissions, the `users/{userId}/adhocCalls/getAllTranscripts` and `users/{userId}/adhocCalls/getAllRecordings` APIs return only the transcripts and recordings of the ad hoc calls in which the specified user started the transcription or recording.
+
+> [!IMPORTANT]
+> Because an application access policy doesn't limit access to ad hoc call transcripts and recordings, an app that's granted `CallTranscripts.Read.All` or `CallRecordings.Read.All` can call these APIs for any user in the tenant. Each request still returns only the transcripts or recordings of the ad hoc calls that the user specified in the request started. Grant these permissions only to apps that need access to ad hoc call data across the tenant.
 
 #### Use meeting-specific RSC application permissions
 
