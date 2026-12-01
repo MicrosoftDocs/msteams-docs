@@ -132,11 +132,9 @@ An installation or membership event doesn't always represent a first interaction
 
 A good welcome message can include the following information:
 
-- Reason for the message - It must be clear to the user why they're receiving the message. If your agent was installed in a channel and you sent a welcome message to all users, then let them know what channel it was installed in and who installed it.
-
-- Your offer - Users must be able to identify what they can do with your app and what value can you bring to them.
-
-- Next steps - Users should understand the next steps. For example, invite users to try out a command or interact with your app.
+- Reason for the message: It must be clear to the user why they're receiving the message. If your agent was installed in a channel and you sent a welcome message to all users, then let them know what channel it was installed in and who installed it.
+- Your offer: Users must be able to identify what they can do with your app and what value can you bring to them.
+- Next steps: Users should understand the next steps. For example, invite users to try out a command or interact with your app.
 
 ### Notification messages
 
