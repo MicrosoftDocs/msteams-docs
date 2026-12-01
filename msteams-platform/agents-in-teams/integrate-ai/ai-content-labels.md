@@ -109,7 +109,7 @@ Citations in your agent's messages can include the following:
 
 * **In-text citations** denote the citation numbers added to the agent message in the [#] format, each corresponding to a reference. A citation can be inserted anywhere within the text.
 * **Details of the citation reference** include the title, icon, keywords, abstract, hyperlink, sensitivity information, and a button to open a modal window with additional content. References appear as pop-up windows for each in-text citation.
-* **Sensitivity labels to citations** indicate the confidentiality of the citation content referenced and aren't added automatically. To add sensitivity labels for citations, see [add sensitivity label](#add-sensitivity-label).
+* **Sensitivity labels to citations** indicate the confidentiality of the citation content referenced and aren't added automatically.
 * **Modal window with additional content** renders an Adaptive Card without any interactive items.
 
 > [!NOTE]
@@ -243,7 +243,7 @@ Agent messages might contain confidential information or be accessible only to c
 
 ::: zone pivot="teams-sdk-typescript"
 
-Add a message-level label with `addSensitivityLabel`, passing the label ID as `'@id'`, which is sent to Teams as `@id`. Calling it again replaces the previous label. To label an individual source, set `usageInfo` on the citation appearance.
+Labels must be configured in Microsoft Purview before they can be used. Add a message-level label with `addSensitivityLabel`, passing the Purview label ID as `'@id'`, which is sent to Teams as `@id`. Calling it again replaces the previous label. To label an individual source, set `usageInfo` on the citation appearance.
 
 ```typescript
 const labelId = '<purview-label-id>';
@@ -264,7 +264,7 @@ const reply = new MessageActivityInput('Here is the quarterly summary [1].')
 
 ::: zone pivot="teams-sdk-python"
 
-Add a message-level label with `add_sensitivity_label`, passing the label ID as `at_id`, which is sent to Teams as `@id`. Calling it again replaces the previous label. To label an individual source, set `usage_info` on the citation appearance.
+Labels must be configured in Microsoft Purview before they can be used. Add a message-level label with `add_sensitivity_label`, passing the Purview label ID as `at_id`, which is sent to Teams as `@id`. Calling it again replaces the previous label. To label an individual source, set `usage_info` on the citation appearance.
 
 ```python
 from microsoft_teams.api import CitationAppearance, MessageActivityInput, SensitivityUsageInfo
@@ -292,7 +292,7 @@ reply = (
 
 ::: zone pivot="teams-sdk-csharp"
 
-Add a message-level label with `AddSensitivityLabel`, passing the label ID as `Id`, which is sent to Teams as `@id`. Calling it again replaces the previous label. To label an individual source, set `SensitivityUsageInfo` on the citation appearance.
+Labels must be configured in Microsoft Purview before they can be used. Add a message-level label with `AddSensitivityLabel`, passing the Purview label ID as `Id`, which is sent to Teams as `@id`. Calling it again replaces the previous label. To label an individual source, set `SensitivityUsageInfo` on the citation appearance.
 
 ```csharp
 string labelId = "<purview-label-id>";
