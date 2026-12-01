@@ -71,14 +71,14 @@ For more information about the organization-wide application permissions that ca
 
 ##### Application access policy and ad hoc calls
 
-An [application access policy](/graph/cloud-communication-online-meeting-application-access-policy) restricts which users' online meetings an app with application permissions can access. Ad hoc calls aren't online meetings, so application access policies don't apply to them. When your app uses the `CallTranscripts.Read.All` or `CallRecordings.Read.All` application permission, the following APIs don't evaluate any application access policy assigned to your app:
+An [application access policy](/graph/cloud-communication-online-meeting-application-access-policy) restricts which users' online meetings an app with application permissions can access. Ad hoc calls aren't online meetings, so application access policies don't apply to them. When your app uses the `CallTranscripts.Read.All` or `CallRecordings.Read.All` application permission, an application access policy assigned to your app doesn't restrict the following APIs:
 
 - `users/{userId}/adhocCalls/getAllTranscripts`
 - `users/{userId}/adhocCalls/getAllRecordings`
-- `/communications/adhocCalls/{callId}/transcripts`
-- `/communications/adhocCalls/{callId}/recordings`
+- `users/{userId}/adhocCalls/{callId}/transcripts/{transcriptId}` and its `content`
+- `users/{userId}/adhocCalls/{callId}/recordings/{recordingId}` and its `content`
 
-The `users/{userId}/adhocCalls/getAllTranscripts` and `users/{userId}/adhocCalls/getAllRecordings` APIs return only the transcripts and recordings of the ad hoc calls in which the specified user started the transcription or recording.
+With application permissions, the `users/{userId}/adhocCalls/getAllTranscripts` and `users/{userId}/adhocCalls/getAllRecordings` APIs return only the transcripts and recordings of the ad hoc calls in which the specified user started the transcription or recording.
 
 > [!IMPORTANT]
 > Because an application access policy doesn't limit access to ad hoc call transcripts and recordings, an app that's granted `CallTranscripts.Read.All` or `CallRecordings.Read.All` can read the transcripts and recordings of ad hoc calls for all users in the tenant. Grant these permissions only to apps that need tenant-wide access to ad hoc call data.
