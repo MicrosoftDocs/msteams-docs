@@ -8,7 +8,7 @@ ms.date: 12/01/2026
 
 # Types of cards
 
-Adaptive, hero, list, connector card for Microsoft 365 Groups, receipt, sign in, and thumbnail cards and card collections are supported in bots for Microsoft Teams. They're based on cards defined by the Bot Framework, but Teams doesn't support all Bot Framework cards and has added some of its own.
+Adaptive, hero, list, connector card for Microsoft 365 Groups, receipt, sign in, and thumbnail cards and card collections are supported in bots for Microsoft Teams. Cards are structured message attachments that display rich content and actions. You can use [Teams SDK](../../teams-sdk-overview.md) to send card attachments. The card types and features that Teams supports depend on where you use the card, as described in this article.
 
 Before you identify the different card types, understand how to create a hero card, thumbnail card, or Adaptive Card.
 
@@ -29,15 +29,15 @@ To create a hero card, thumbnail card, or Adaptive Card from Developer Portal fo
 
 ## Card examples
 
-You can find additional information on how to use cards in the documentation for the Bot Builder SDK v3. Code samples are also available in the **Microsoft/BotBuilder-Samples** repository on GitHub. Following are a few card examples:
+For guidance on creating Adaptive Cards with Teams SDK in C#, TypeScript, and Python, see [Building Adaptive Cards](build-with-teams-sdk.md). The [Bot Cards sample](#code-samples) demonstrates Adaptive Card actions and visibility toggling in Teams SDK.
 
-* .NET
-  * [Add cards as attachments to messages](/azure/bot-service/bot-builder-howto-add-media-attachments?view=azure-bot-service-4.0&tabs=csharp&preserve-view=true#send-an-adaptive-card).
-  * [Cards sample code Bot Builder v4](https://github.com/microsoft/BotBuilder-Samples/tree/main/samples/csharp_dotnetcore/06.using-cards).
+> [!NOTE]
+> The Microsoft 365 app manifest schema and Adaptive Card schema are versioned independently. Use the [Microsoft 365 app manifest schema reference](/microsoft-365/extensibility/schema/?view=m365-app-1.31) for app configuration and the [Adaptive Cards documentation hub](https://adaptivecards.microsoft.com/) for card payloads.
 
-* Node.js
-  * [Add cards as attachments to messages](/azure/bot-service/bot-builder-howto-add-media-attachments?view=azure-bot-service-4.0&tabs=javascript&preserve-view=true#send-an-adaptive-card).
-  * [Cards sample code Bot Builder v4](https://github.com/microsoft/BotBuilder-Samples/tree/main/samples/javascript_nodejs/06.using-cards).
+The JSON examples in this article describe card attachments independently of an SDK. For Teams SDK attachment APIs, see:
+
+* [TypeScript message attachments](https://github.com/microsoft/teams.ts/blob/main/packages/api/src/activities/message/message.ts): `MessageActivityInput` provides `addCard` for typed card content and `addAttachments` for attachment objects.
+* [C# message attachments](https://github.com/microsoft/teams.net/blob/main/src/Microsoft.Teams.Apps/MessageActivityInput.cs): `MessageActivityInput` provides `AddAttachment` for `TeamsAttachment` objects.
 
 ## Card types
 
@@ -121,9 +121,9 @@ To explore Adaptive Card templates, see [Adaptive Card starter collection](desig
 
 The following table provides the features that support Adaptive Cards:
 
-| Bots in Teams | Tabs | Message extensions | Connectors | Bot Framework |
+| Bots in Teams | Tabs | Message extensions | Connectors |
 | --- | --- | --- | --- |
-| ✔️ | ❌ | ✔️ | ❌ | ✔️ |
+| ✔️ | ❌ | ✔️ | ❌ |
 
 > [!NOTE]
 >
@@ -311,10 +311,10 @@ Example:
 
 ```
 
-Bot Framework reference:
+Teams SDK resources:
 
-* [Adaptive Cards Node](/azure/bot-service/bot-builder-howto-add-media-attachments?view=azure-bot-service-4.0&tabs=javascript&preserve-view=true#send-an-adaptive-card)
-* [Adaptive Card C#](/azure/bot-service/bot-builder-howto-add-media-attachments?view=azure-bot-service-4.0&tabs=csharp&preserve-view=true#send-an-adaptive-card)
+* [Building Adaptive Cards in C#, TypeScript, and Python](build-with-teams-sdk.md)
+* [Executing Actions](executing-actions.md)
 
 To know more about Adaptive Cards, see [Adaptive Cards](/adaptive-cards/).
 
@@ -330,9 +330,9 @@ A card that typically contains a single large image, one or more buttons, and te
 
 The following table provides the features that support hero cards:
 
-| Bots in Teams | Message extensions | Connectors | Bot Framework |
-| --- | --- | --- | --- |
-| ✔️ | ✔️ | ❌ | ✔️ |
+| Bots in Teams | Message extensions | Connectors |
+| --- | --- | --- |
+| ✔️ | ✔️ | ❌ |
 
 ### Properties of a hero card
 
@@ -384,10 +384,12 @@ The following code shows an example of a hero card:
 
 ### Additional information on hero cards
 
-Bot Framework reference:
+Teams SDK resources:
 
-* [Hero card Node.js](/azure/bot-service/bot-builder-howto-add-media-attachments?view=azure-bot-service-4.0&tabs=javascript&preserve-view=true#send-a-hero-card)
-* [Hero card C#](/azure/bot-service/bot-builder-howto-add-media-attachments?view=azure-bot-service-4.0&preserve-view=true&tabs=csharp#send-a-hero-card)
+* [TypeScript hero card type](https://github.com/microsoft/teams.ts/blob/main/packages/api/src/models/card/hero-card.ts)
+* [C# attachment model and card content types](https://github.com/microsoft/teams.net/blob/main/src/Microsoft.Teams.Apps/Schema/TeamsAttachment.cs)
+
+Use the hero card content type, `application/vnd.microsoft.card.hero`, when you create the attachment. For attachment APIs, see [Card examples](#card-examples).
 
 ## List card
 
@@ -397,9 +399,9 @@ The list card has been added by Teams to provide functions beyond what the list 
 
 The following table provides the features that support list cards:
 
-| Bots in Teams | Message extensions | Connectors | Bot Framework |
-| --- | --- | --- | --- |
-| ✔️ | ❌ | ❌ | ✔️ |
+| Bots in Teams | Message extensions | Connectors |
+| --- | --- | --- |
+| ✔️ | ❌ | ❌ |
 
 ### Properties of a list card
 
@@ -469,15 +471,15 @@ The following code shows an example of a list card:
 
 ## Connector card for Microsoft 365 Groups
 
-You can work with a connector card for Microsoft 365 Groups that provides a flexible layout and is a great way to get useful information. The connector card for Microsoft 365 Groups is supported in Teams, not in Bot Framework. This card provides a flexible layout with multiple sections, fields, images, and actions. This card contains a connector card so that it can be used by bots. For differences between connector cards and the connector card for Microsoft 365 Groups, see [Connector card for Microsoft 365 Groups](#additional-information-on-the-connector-card-for-microsoft-365-groups).
+You can work with a connector card for Microsoft 365 Groups that provides a flexible layout with multiple sections, fields, images, and actions. To use this card in a Teams bot, send it as an attachment with the content type `application/vnd.microsoft.teams.card.o365connector`. For differences in how bots and connectors handle card actions, see [Additional information on the connector card for Microsoft 365 Groups](#additional-information-on-the-connector-card-for-microsoft-365-groups).
 
 ### Support for connector cards for Microsoft 365 Groups
 
 The following table provides the features that support connector cards for Microsoft 365 Groups:
 
-| Bots in Teams | Message extensions | Connectors | Bot Framework |
-| --- | --- | --- | --- |
-| ✔️ | ✔️ | ✔️ | ❌ |
+| Bots in Teams | Message extensions | Connectors |
+| --- | --- | --- |
+| ✔️ | ✔️ | ✔️ |
 
 ### Properties of the connector card for Microsoft 365 Groups
 
@@ -488,9 +490,11 @@ The following table provides the properties of the connector card for Microsoft 
 | title | Rich text | Title of the card. Maximum two lines. |
 | summary | Rich text | Required if the card doesn't contain a text property, otherwise optional. The summary property is typically displayed in the notification pop-up in Teams, as a way to quickly determine what the card is all about.<br><br> **Do** always include a summary.<br> **Don't** include the details in the summary. For example, for a Twitter post, a summary might read **New tweet from @someuser** without mentioning the content of the tweet itself. |
 | text | Rich text | Text appears under the subtitle. For formatting options, see [card formatting](~/task-modules-and-cards/cards/cards-format.md). |
-| themeColor | HEX string | Color that overrides the `accentColor` provided from the application manifest. |
+| themeColor | HEX string | Color that overrides the [`accentColor`](/microsoft-365/extensibility/schema/root?view=m365-app-1.31#accentcolor) provided in the app manifest. |
 
 For more information on the properties of the connector card for Microsoft 365 Groups, see [card fields](/outlook/actionable-messages/message-card-reference).
+
+The `themeColor` property is part of the connector card payload, not the app manifest. The app manifest's `accentColor` property requires a six-digit hexadecimal color prefixed with `#`, such as `#4464ee`.
 
 ### Additional information on the connector card for Microsoft 365 Groups
 
@@ -509,7 +513,7 @@ Each connector card can display a maximum of 10 sections, and each section can c
 
 All text fields support Markdown and HTML. You can control which sections use Markdown or HTML by setting the `markdown` property in a message. By default, `markdown` is set to `true`. If you want to use HTML instead, set `markdown` to `false`.
 
-If you specify the `themeColor` property, it overrides the `accentColor` property in the app manifest.
+If you specify the `themeColor` property, it overrides the [`accentColor`](/microsoft-365/extensibility/schema/root?view=m365-app-1.31#accentcolor) property in the app manifest.
 
 To specify the rendering style for `activityImage`, you can set `activityImageType` as shown in the following table:
 
@@ -599,9 +603,9 @@ Teams supports receipt card, which enables a bot to provide a receipt to the use
 
 The following table provides the features that support receipt cards:
 
-| Bots in Teams | Message extensions | Connectors | Bot Framework |
-| --- | --- | --- | --- |
-| ✔️ | ✔️ | ❌ | ✔️ |
+| Bots in Teams | Message extensions | Connectors |
+| --- | --- | --- |
+| ✔️ | ✔️ | ❌ |
 
 ### Example of a receipt card
 
@@ -658,31 +662,33 @@ The following code shows an example of a receipt card:
 
 ### Additional information on receipt cards
 
-Bot Framework reference:
+The JSON example shows the receipt card attachment format. Use `application/vnd.microsoft.card.receipt` as the content type and the receipt object as the attachment content. For Teams SDK attachment APIs, see [Card examples](#card-examples).
 
-* [Receipt card Node.js](/javascript/api/botframework-schema/receiptcard?view=botbuilder-ts-latest&preserve-view=true)
-* [Receipt card C#](/dotnet/api/microsoft.bot.schema.receiptcard?view=botbuilder-dotnet-stable&preserve-view=true)
+> [!NOTE]
+> The Teams SDK APIs linked in this article don't provide a typed receipt card helper. Use a generic attachment for the receipt payload rather than assuming that a typed helper is available.
 
 ## Sign in card
 
-The sign in card in Teams is similar to the sign in card in the Bot Framework except that the sign in card in Teams only supports two actions `signin` and `openUrl`.
+The sign in card in Teams requests that a user signs in. It supports the `signin` and `openUrl` actions.
 
-The sign in action can be used from any card in Teams, not just the sign in card. For more information, see [Teams authentication flow for bots](~/bots/how-to/authentication/auth-flow-bot.md).
+The sign in action can be used from any card in Teams, not just the sign in card. For more information, see [Add authentication to your Teams bot](~/bots/how-to/authentication/add-authentication.md).
 
 ### Support for sign in cards
 
 The following table provides the features that support sign in cards:
 
-| Bots in Teams | Message extensions | Connectors | Bot Framework |
-| --- | --- | --- | --- |
-| ✔️ | ❌ | ❌ | ✔️ |
+| Bots in Teams | Message extensions | Connectors |
+| --- | --- | --- |
+| ✔️ | ❌ | ❌ |
 
 ### Additional information on sign in cards
 
-Bot Framework reference:
+Teams SDK resources:
 
-* [Sign in card Node.js](/javascript/api/botframework-schema/signincard?view=botbuilder-ts-latest&preserve-view=true)
-* [Sign in card C#](/dotnet/api/microsoft.bot.schema.signincard?view=botbuilder-dotnet-stable&preserve-view=true)
+* [TypeScript sign in card type](https://github.com/microsoft/teams.ts/blob/main/packages/api/src/models/sign-in/sign-in-card.ts)
+* [C# attachment model](https://github.com/microsoft/teams.net/blob/main/src/Microsoft.Teams.Apps/Schema/TeamsAttachment.cs)
+
+Use `application/vnd.microsoft.card.signin` as the attachment content type. A sign in card isn't an OAuth card, which uses `application/vnd.microsoft.card.oauth`. For attachment APIs, see [Card examples](#card-examples).
 
 ## Thumbnail card
 
@@ -692,9 +698,9 @@ You can work with a thumbnail card that is used for sending a simple actionable 
 
 The following table provides the features that support thumbnail cards:
 
-| Bots in Teams | Message extensions | Connectors | Bot Framework |
-| --- | --- | --- | --- |
-| ✔️ | ✔️ | ❌ | ✔️ |
+| Bots in Teams | Message extensions | Connectors |
+| --- | --- | --- |
+| ✔️ | ✔️ | ❌ |
 
 :::image type="content" source="../../assets/images/Cards/thumbnail.png" alt-text="Screenshot shows an example of a thumbnail card.":::
 
@@ -758,26 +764,28 @@ The following code shows an example of a thumbnail card:
 
 ### Additional information
 
-Bot Framework reference:
+Teams SDK resources:
 
-* [Thumbnail card Node.js](/javascript/api/botframework-schema/thumbnailcard?view=botbuilder-ts-latest&preserve-view=true)
-* [Thumbnail card C#](/dotnet/api/microsoft.bot.schema.thumbnailcard?view=botbuilder-dotnet-stable&preserve-view=true)
+* [TypeScript thumbnail card type](https://github.com/microsoft/teams.ts/blob/main/packages/api/src/models/card/thumbnail-card.ts)
+* [C# attachment model and card content types](https://github.com/microsoft/teams.net/blob/main/src/Microsoft.Teams.Apps/Schema/TeamsAttachment.cs)
+
+Use the thumbnail card content type, `application/vnd.microsoft.card.thumbnail`, when you create the attachment. For attachment APIs, see [Card examples](#card-examples).
 
 ## Card collections
 
-You can work with card collections that include carousel and list collections. Teams supports card collections. Card collections include `builder.AttachmentLayout.carousel` and `builder.AttachmentLayout.list`. These collections contain Adaptive, hero, or thumbnail cards.
+Card collections contain multiple Adaptive, hero, or thumbnail card attachments in one message. Set the message's `attachmentLayout` property to `carousel` for a horizontal carousel or `list` for a vertically stacked list.
 
 ### Carousel collection
 
-The [carousel layout](/azure/bot-service/bot-builder-howto-add-media-attachments?view=azure-bot-service-4.0&tabs=csharp&preserve-view=true#send-a-carousel-of-cards) shows a carousel of cards, optionally with associated action buttons.
+The carousel layout shows a carousel of cards, optionally with associated action buttons. For Teams SDK layout APIs, see [Syntax for carousel collections](#syntax-for-carousel-collections).
 
 #### Support for carousel collections
 
 The following table provides the features that support carousel collections:
 
-| Bots in Teams | Message extensions | Connectors | Bot Framework |
-| --- | --- | --- | --- |
-| ✔️ | ❌ | ❌ | ✔️ |
+| Bots in Teams | Message extensions | Connectors |
+| --- | --- | --- |
+| ✔️ | ❌ | ❌ |
 
 > [!NOTE]
 > A carousel can display a maximum of ten cards per message.
@@ -959,7 +967,7 @@ The following code shows an example of a carousel collection:
 
 #### Syntax for carousel collections
 
-`builder.AttachmentLayoutTypes.Carousel` is the syntax for carousel collections.
+Set `attachmentLayout` to `carousel` on the message that contains the card attachments. In Teams SDK, use the TypeScript [`withAttachmentLayout`](https://github.com/microsoft/teams.ts/blob/main/packages/api/src/activities/message/message.ts) method with the value `carousel`, or the C# [`WithAttachmentLayout`](https://github.com/microsoft/teams.net/blob/main/src/Microsoft.Teams.Apps/MessageActivityInput.cs) method with `AttachmentLayoutType.Carousel`.
 
 ### List collection
 
@@ -969,9 +977,9 @@ The list layout shows a vertically stacked list of cards, optionally with associ
 
 The following table provides the features that support list collections:
 
-| Bots in Teams | Message extensions | Connectors | Bot Framework |
-| --- | --- | --- | --- |
-| ✔️ | ✔️ | ❌ | ✔️ |
+| Bots in Teams | Message extensions | Connectors |
+| --- | --- | --- |
+| ✔️ | ✔️ | ❌ |
 
 #### Example of a list collection
 
@@ -986,11 +994,11 @@ A list can display a maximum of 10 cards per message.
 
 #### Syntax for list collections
 
-`builder.AttachmentLayout.list` is the syntax for list collections.
+Set `attachmentLayout` to `list` on the message that contains the card attachments. In Teams SDK, use the TypeScript [`withAttachmentLayout`](https://github.com/microsoft/teams.ts/blob/main/packages/api/src/activities/message/message.ts) method with the value `list`, or the C# [`WithAttachmentLayout`](https://github.com/microsoft/teams.net/blob/main/src/Microsoft.Teams.Apps/MessageActivityInput.cs) method with `AttachmentLayoutType.List`.
 
 ## Cards not supported in Teams
 
-The following cards are implemented by the Bot Framework, but aren't supported by Teams:
+The following card types aren't supported in Teams:
 
 * Animation cards
 * Audio cards
@@ -998,13 +1006,17 @@ The following cards are implemented by the Bot Framework, but aren't supported b
 
 ## Code samples
 
-|S.No.|Description|.NET|Node.js|Manifest
-|--|--|--------------------------------------------------------|-----|-----|
-|1|This sample demonstrates using a bot to send multiple card types in Microsoft Teams, including Adaptive, Hero, Thumbnail, and OAuth cards. It covers setup, deployment, and app installation instructions.|[View](https://github.com/OfficeDev/Microsoft-Teams-Samples/tree/main/samples/TeamsSDK/Archived/bot-all-cards/csharp)|[View](https://github.com/OfficeDev/Microsoft-Teams-Samples/tree/main/samples/TeamsSDK/Archived/bot-all-cards/nodejs)|[View](https://github.com/OfficeDev/Microsoft-Teams-Samples/tree/main/samples/TeamsSDK/Archived/bot-all-cards/csharp/demo-manifest/bot-all-cards.zip)
+| Sample name | Description | TypeScript | C# | Python |
+| --- | --- | --- | --- | --- |
+| Bot Cards | Demonstrates Adaptive Card actions and visibility toggling with Teams SDK. | [View](https://github.com/OfficeDev/Microsoft-Teams-Samples/tree/main/samples/TeamsSDK/bot-cards/nodejs/bot-cards) | [View](https://github.com/OfficeDev/Microsoft-Teams-Samples/tree/main/samples/TeamsSDK/bot-cards/dotnet/bot-cards) | [View](https://github.com/OfficeDev/Microsoft-Teams-Samples/tree/main/samples/TeamsSDK/bot-cards/python/bot-cards) |
+
+This sample focuses on Adaptive Cards. It doesn't demonstrate all the card types listed in this article. Follow the language-specific sample instructions to configure and install the app.
 
 ## See also
 
 * [Cards and dialogs](../cards-and-task-modules.md)
+* [Building Adaptive Cards](build-with-teams-sdk.md)
+* [Executing Actions](executing-actions.md)
 * [Up to date cards](~/task-modules-and-cards/cards/universal-actions-for-adaptive-cards/up-to-date-views.md)
 * [Work with Universal Actions for Adaptive Cards](~/task-modules-and-cards/cards/universal-actions-for-adaptive-cards/work-with-universal-actions-for-adaptive-cards.md)
 * [Adaptive Cards overflow menu](~/task-modules-and-cards/cards/cards-format.md#adaptive-cards-overflow-menu)
