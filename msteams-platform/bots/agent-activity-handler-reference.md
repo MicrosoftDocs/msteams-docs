@@ -84,7 +84,6 @@ The list of event names supported by `app.on()` includes the following:
 | `channelDeleted` | `'channelDeleted'` | A Teams channel was deleted. |
 | `channelRenamed` | `'channelRenamed'` | A Teams channel was renamed. |
 | `channelRestored` | `'channelRestored'` | A Teams channel was restored. |
-| `channelMemberAdded` | `'channelMemberAdded'` | A member was added to a channel. Inspect the [conversion fields](#handle-group-chat-to-channel-conversion-events) before responding. |
 | `channelMemberRemoved` | `'channelMemberRemoved'` | A member was removed from a channel. |
 | `teamRenamed` | `'teamRenamed'` | The team was renamed. |
 | `teamArchived` | `'teamArchived'` | The team was archived. |
@@ -250,7 +249,6 @@ Conversation update activity payloads have `type` of `conversationUpdate`. Chann
 | Channel renamed | `channelData.eventType`: `channelRenamed` | Team | [Channel renamed](#channel-renamed-payload) |
 | Channel deleted | `channelData.eventType`: `channelDeleted` | Team | [Channel deleted](#channel-deleted-payload) |
 | Channel restored | `channelData.eventType`: `channelRestored` | Team | [Channel restored](#channel-restored-payload) |
-| Channel members added | `channelData.eventType`: `channelMemberAdded`; `membersAdded` | Channel | For conversion-specific fields, see [Handle group-chat-to-channel conversion events](#handle-group-chat-to-channel-conversion-events). |
 | Members added | `membersAdded`; in a team, `channelData.eventType`: `teamMemberAdded` | All | [Team installation](#members-added-team-installation-payload), [personal installation](#members-added-personal-installation-payload) |
 | Members removed | `membersRemoved`; in a team, `channelData.eventType`: `teamMemberRemoved` | All | [Members removed](#members-removed-payload) |
 | Team renamed | `channelData.eventType`: `teamRenamed` | Team | [Team renamed](#team-renamed-payload) |
@@ -270,8 +268,6 @@ Member-added events occur when the agent is installed or a user joins a conversa
 These events can describe either the agent itself or another user. Compare each member's `id` in `membersAdded` or `membersRemoved` with `recipient.id` to determine whether the event concerns the agent. The agent's ID has the format `28:<MicrosoftAppId>`.
 
 In a team context, the member-added event uses `channelData.eventType` of `teamMemberAdded`, and the member-removed event uses `teamMemberRemoved`.
-
-During group-chat-to-channel conversion, agents added to the destination channel also receive `teamMemberAdded` if they weren't already members of its team. This event can't identify conversion. Use the [conversion-related `channelMemberAdded` activity](#handle-group-chat-to-channel-conversion-events) for state reassociation instead.
 
 User IDs in these payloads are unique to the agent. Cache them when needed for future interactions, such as directly messaging a user. When the agent is removed, clear cached data for the team as appropriate for your app's data-retention requirements.
 
