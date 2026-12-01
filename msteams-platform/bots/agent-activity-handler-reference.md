@@ -2,12 +2,12 @@
 title: Teams Agent Events and Activity Handlers
 description: Teams agent events include messages, member changes, channel updates, meetings, and card actions. Find handler registration syntax for each SDK language.
 ms.topic: reference
-ms.date: 11/24/2026
+ms.date: 12/01/2026
 zone_pivot_groups: teams-sdk-languages
 ai-usage: ai-assisted
 ---
 
-# Teams agent event reference
+# Teams agent events and activity handlers
 
 Use this reference to find the handler registration syntax for Teams agent activities. For an introduction, see [Activities and handlers](activities-handlers.md).
 
