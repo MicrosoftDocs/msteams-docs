@@ -5,7 +5,7 @@ ms.localizationpriority: high
 ms.topic: article
 ms.owner: vtarasov
 ms.author: nickwalk
-ms.date: 10/29/2026
+ms.date: 12/01/2026
 ---
 
 # Get AI-generated meeting summaries with Meeting AI Insights API
@@ -182,160 +182,12 @@ You can use the following types of change notification for AI insights:
 
 An app can have one user-scoped subscription for each user, and one meeting-scoped subscription for each user and meeting combination. For more information about subscription quotas, see [supported resources](/graph/change-notifications-overview#supported-resources).
 
-When you [create a subscription](/graph/api/subscription-post-subscriptions?view=graph-rest-1.0&preserve-view=true) for AI insights:
-
-* Set `changeType` to `created`. The `updated` and `deleted` change types aren't supported.
-* Set `expirationDateTime` to no more than 4,320 minutes (three days) from the time you create or renew the subscription. To continue receiving notifications, [renew the subscription](/graph/api/subscription-update?view=graph-rest-1.0&preserve-view=true) before it expires.
-* Set `lifecycleNotificationUrl` to receive [lifecycle notifications](/graph/change-notifications-lifecycle-events), such as `reauthorizationRequired`, that help you keep your subscription active.
-* Grant your app the `OnlineMeetingAiInsight.Read.All` delegated or application permission. If you use delegated permission, the `{userId}` in the resource path must be the signed-in user.
-* Make sure that the user in the resource path has a Microsoft 365 Copilot license. For more information, see [license requirements for Teams meeting AI insights APIs](#license-requirements-for-teams-meeting-ai-insights-apis).
-
-You can create subscriptions for AI insights in both the `v1.0` and `beta` endpoints.
-
-### Basic and rich notifications
-
 AI insight subscriptions support the following types of notifications:
 
-* **Basic notifications**: The `resourceData` property of the notification contains the `id`, `@odata.type`, and `@odata.id` of the new AI insight object. To get the meeting notes, action items, and mentions, call the [Get AI Insights API](/graph/api/callaiinsight-get?preserve-view=true) with the `id`.
-* **Rich notifications**: The notification also contains the complete [callAiInsight](/graph/api/resources/callaiinsight?preserve-view=true) object, encrypted in the `encryptedContent` property, so your app doesn't need to call the Get AI Insights API. To get rich notifications, set `includeResourceData` to `true` and provide the `encryptionCertificate` and `encryptionCertificateId` properties when you create the subscription. For more information, see [set up change notifications that include resource data](/graph/change-notifications-with-resource-data).
+* **Basic notifications** (without resource data) contain the `id` of the new AI insight object. To get the meeting notes, action items, and mentions, call the [Get AI Insights API](/graph/api/callaiinsight-get?preserve-view=true) with the `id`.
+* **Rich notifications** (with resource data) also contain the complete [callAiInsight](/graph/api/resources/callaiinsight?preserve-view=true) object in encrypted form, so your app doesn't need to call the Get AI Insights API. To get rich notifications, set `includeResourceData` to `true` and provide an encryption certificate when you create the subscription.
 
-Before you create a subscription for rich notifications, [configure application access](/graph/change-notifications-with-resource-data#application-configuration-for-notifications) for your app's service principal. Otherwise, the notifications contain a `null` validation token.
-
-### Example: Subscribe to rich notifications for AI insights
-
-#### Request
-
-The following example creates a subscription that sends rich notifications when an AI insight is available for any online meeting that a specific user is part of.
-
-```http
-POST https://graph.microsoft.com/v1.0/subscriptions
-Content-Type: application/json
-
-{
-  "changeType": "created",
-  "notificationUrl": "https://webhook.contoso.com/api/notifications",
-  "lifecycleNotificationUrl": "https://webhook.contoso.com/api/lifecycleNotifications",
-  "resource": "copilot/users/{userId}/onlineMeetings/getAllAiInsights",
-  "includeResourceData": true,
-  "encryptionCertificate": "{base64encodedCertificate}",
-  "encryptionCertificateId": "{customId}",
-  "expirationDateTime": "2025-12-10T11:00:00.0000000Z",
-  "clientState": "{secretClientState}"
-}
-```
-
-#### Response
-
-The following example shows the response. The IDs in the example have been shortened for readability.
-
-```json
-HTTP/1.1 201 Created
-Content-Type: application/json
-
-{
-  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#subscriptions/$entity",
-  "id": "7f105...",
-  "resource": "copilot/users/22431.../onlineMeetings/getAllAiInsights",
-  "changeType": "created",
-  "clientState": "{secretClientState}",
-  "notificationUrl": "https://webhook.contoso.com/api/notifications",
-  "lifecycleNotificationUrl": "https://webhook.contoso.com/api/lifecycleNotifications",
-  "expirationDateTime": "2025-12-10T11:00:00Z",
-  "includeResourceData": true,
-  "encryptionCertificateId": "{customId}"
-}
-```
-
-### Example: Rich notification for an AI insight
-
-When an AI insight is available, Microsoft Graph sends a notification to your `notificationUrl`, similar to the following example. A basic notification has the same structure, but doesn't include the `encryptedContent` and `validationTokens` properties. The IDs in the example have been shortened for readability.
-
-```json
-{
-  "value": [
-    {
-      "subscriptionId": "7f105...",
-      "changeType": "created",
-      "clientState": "{secretClientState}",
-      "subscriptionExpirationDateTime": "2025-12-10T11:00:00+00:00",
-      "resource": "copilot/users/22431.../onlineMeetings/MSoyM.../aiInsights/VjEjI...",
-      "resourceData": {
-        "id": "VjEjI...",
-        "@odata.type": "#microsoft.graph.callAiInsight",
-        "@odata.id": "copilot/users/22431.../onlineMeetings/MSoyM.../aiInsights/VjEjI..."
-      },
-      "encryptedContent": {
-        "data": "{encrypted data that produces the callAiInsight object}",
-        "dataSignature": "{HMAC-SHA256 hash}",
-        "dataKey": "{encrypted symmetric key from Microsoft Graph}",
-        "encryptionCertificateId": "{customId}",
-        "encryptionCertificateThumbprint": "{certificate thumbprint}"
-      },
-      "tenantId": "d1aeb..."
-    }
-  ],
-  "validationTokens": [
-    "{validation token}"
-  ]
-}
-```
-
-To process a rich notification, follow these steps:
-
-1. [Validate the tokens](/graph/change-notifications-with-resource-data#validate-the-authenticity-of-notifications) in the `validationTokens` property.
-
-1. [Decrypt](/graph/change-notifications-with-resource-data#decrypting-resource-data-from-change-notifications) the `data` property of `encryptedContent` with the private key of your certificate. The decrypted content is the callAiInsight object, which contains the same properties that the Get AI Insights API returns. As with the Get AI Insights API, the `viewpoint` property is specific to the user in the resource path. The decrypted content also includes the `recapUrl` property, which is a link that opens the meeting recap in Teams. If the link can't be generated, the `recapUrl` property isn't included.
-
-The following example shows the decrypted content of a rich notification:
-
-```json
-{
-  "id": "VjEjI...",
-  "callId": "97d0b...",
-  "contentCorrelationId": "fb7aa...",
-  "createdDateTime": "2025-12-08T05:41:31Z",
-  "endDateTime": "2025-12-08T05:41:31Z",
-  "meetingNotes": [
-    {
-      "title": "Introducing Project Objectives and Key Stakeholders",
-      "text": "The stakeholders present included representatives from each department involved in the project, ensuring alignment and clear communication channels from the start.",
-      "subpoints": [
-        {
-          "title": "Discussion on action items",
-          "text": "Action items were assigned to team members, and a follow-up meeting schedule was established."
-        }
-      ]
-    }
-  ],
-  "actionItems": [
-    {
-      "title": "Project Timeline Finalization",
-      "text": "Review and finalize the project timeline to ensure alignment with stakeholder expectations and resource availability.",
-      "ownerDisplayName": "Bella Smith"
-    }
-  ],
-  "viewpoint": {
-    "mentionEvents": [
-      {
-        "eventDateTime": "2025-12-08T05:30:00Z",
-        "transcriptUtterance": "We need to get approval from Sarah Johnson before proceeding with the budget allocation.",
-        "speaker": {
-          "application": null,
-          "device": null,
-          "user": {
-            "@odata.type": "#microsoft.graph.teamworkUserIdentity",
-            "id": "9a760...",
-            "displayName": "John Smith",
-            "userIdentityType": "aadUser",
-            "tenantId": "d1aeb..."
-          }
-        }
-      }
-    ]
-  },
-  "recapUrl": "https://teams.microsoft.com/l/meetingrecap?driveId=b!Dx3...&driveItemId=01QFW...&...&callId=97d0b...&contentCorrelationId=fb7aa...&recapType=ODSPTranscript"
-}
-```
+For subscription requirements, permissions, example requests, and notification payloads, see [get change notifications for Copilot AI insights](/microsoft-365/copilot/extensibility/api/ai-services/change-notifications/aiinsights-changenotifications).
 
 ### Best practices for AI insight notifications
 
@@ -358,6 +210,7 @@ The following example shows the decrypted content of a rich notification:
 ## See also
 
 * [callAiInsight resource type](/graph/api/resources/callaiinsight?preserve-view=true)
+* [Get change notifications for Copilot AI insights](/microsoft-365/copilot/extensibility/api/ai-services/change-notifications/aiinsights-changenotifications)
 * [Working with the cloud communications API in Microsoft Graph](/graph/api/resources/communications-api-overview?view=graph-rest-beta&preserve-view=true)
 * [Set up notifications for changes in resource data](/graph/change-notifications-overview)
 * [Set up change notifications that include resource data](/graph/change-notifications-with-resource-data)
