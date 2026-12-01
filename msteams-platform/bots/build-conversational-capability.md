@@ -110,25 +110,6 @@ The following table lists the activity that your agent can receive and take acti
 | [Receive undelete message activity](#receive-undelete-message-activity)       | Message undelete activity    | All   |
 | [Receive soft delete message activity](#receive-soft-delete-message-activity) | Message soft delete activity | All   |
 
-### Preserve conversation state during conversion
-
-Users can convert a group chat into a private channel when their collaboration needs the structure and capabilities of channels. Your agent needs to preserve conversational memory across this change.
-
-During conversion, Teams:
-
-1. Creates a private channel in the team selected by the user.
-1. Adds the group chat's members and eligible agents to the channel, and to its team if necessary.
-1. Moves the group chat's messages into the channel as read-only. [Targeted messages](../agents-in-teams/targeted-messages.md) aren't moved.
-1. Deletes the original group chat.
-
-Only agents that support private channels are added to the destination channel. Messages previously sent by agents that aren't eligible are still moved. For eligibility guidance, see [Agents and tab apps for shared and private channels](../build-apps-for-shared-private-channels.md#enable-apps-for-shared-and-private-channels).
-
-Your agent doesn't receive message activities for the moved messages. To maintain continuity, reassociate existing conversation state with the destination conversation when your agent receives the conversion-related `channelMemberAdded` activity.
-
-Use `channelData.convertedFromConversation.id` to identify the original group chat and `conversation.id` to identify the destination conversation. For event handling details, see [Handle group-chat-to-channel conversion events](agent-activity-handler-reference.md#handle-group-chat-to-channel-conversion-events).
-
-For example, if your agent maintains project discussion memory under a group chat ID, associate that memory with the destination conversation ID rather than waiting for the moved messages to arrive again. Don't repeat onboarding for the continuing conversation. For more information, see [Welcome messages](how-to/conversations/send-proactive-messages.md#welcome-messages).
-
 ### Receive a message activity
 
 To receive a text message, use the `Text` property of an `Activity` object. In the agent's activity handler, use the activity context object's `Activity` property to read a single message request.
