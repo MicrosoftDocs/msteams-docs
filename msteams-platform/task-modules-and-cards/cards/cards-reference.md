@@ -32,7 +32,7 @@ To create a hero card, thumbnail card, or Adaptive Card from Developer Portal fo
 For guidance on creating Adaptive Cards with Teams SDK in C#, TypeScript, and Python, see [Building Adaptive Cards](build-with-teams-sdk.md). The [Bot Cards sample](#code-samples) demonstrates Adaptive Card actions and visibility toggling in Teams SDK.
 
 > [!NOTE]
-> The Microsoft 365 app manifest schema and Adaptive Card schema are versioned independently. Use the [Microsoft 365 app manifest schema reference](/microsoft-365/extensibility/schema/?view=m365-app-1.31) for app configuration and the [Adaptive Cards documentation hub](https://adaptivecards.microsoft.com/) for card payloads.
+> The Microsoft 365 app manifest schema and Adaptive Card schema are versioned independently. Use the [Microsoft 365 app manifest schema reference](/microsoft-365/extensibility/schema/?view=m365-app-1.31&preserve-view=true) for app configuration and the [Adaptive Cards documentation hub](https://adaptivecards.microsoft.com/) for card payloads.
 
 The JSON examples in this article describe card attachments independently of an SDK. For Teams SDK attachment APIs, see:
 
@@ -490,7 +490,7 @@ The following table provides the properties of the connector card for Microsoft 
 | title | Rich text | Title of the card. Maximum two lines. |
 | summary | Rich text | Required if the card doesn't contain a text property, otherwise optional. The summary property is typically displayed in the notification pop-up in Teams, as a way to quickly determine what the card is all about.<br><br> **Do** always include a summary.<br> **Don't** include the details in the summary. For example, for a Twitter post, a summary might read **New tweet from @someuser** without mentioning the content of the tweet itself. |
 | text | Rich text | Text appears under the subtitle. For formatting options, see [card formatting](~/task-modules-and-cards/cards/cards-format.md). |
-| themeColor | HEX string | Color that overrides the [`accentColor`](/microsoft-365/extensibility/schema/root?view=m365-app-1.31#accentcolor) provided in the app manifest. |
+| themeColor | HEX string | Color that overrides the [`accentColor`](/microsoft-365/extensibility/schema/root?view=m365-app-1.31#accentcolor&preserve-view=true) provided in the app manifest. |
 
 For more information on the properties of the connector card for Microsoft 365 Groups, see [card fields](/outlook/actionable-messages/message-card-reference).
 
@@ -513,7 +513,7 @@ Each connector card can display a maximum of 10 sections, and each section can c
 
 All text fields support Markdown and HTML. You can control which sections use Markdown or HTML by setting the `markdown` property in a message. By default, `markdown` is set to `true`. If you want to use HTML instead, set `markdown` to `false`.
 
-If you specify the `themeColor` property, it overrides the [`accentColor`](/microsoft-365/extensibility/schema/root?view=m365-app-1.31#accentcolor) property in the app manifest.
+If you specify the `themeColor` property, it overrides the [`accentColor`](/microsoft-365/extensibility/schema/root?view=m365-app-1.31#accentcolor&preserve-view=true) property in the app manifest.
 
 To specify the rendering style for `activityImage`, you can set `activityImageType` as shown in the following table:
 
