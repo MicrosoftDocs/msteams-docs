@@ -4,7 +4,7 @@ description: Learn how to build and send HTML widgets for your Teams bots
 ms.localizationpriority: high
 author: nickwalkmsft
 ms.topic: reference
-ms.date: 11/03/2026
+ms.date: 12/02/2026
 ---
 
 # Send HTML widgets
