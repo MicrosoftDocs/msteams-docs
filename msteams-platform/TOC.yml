@@ -1075,6 +1075,28 @@
   - name: Teams SDK for Python
     href: /python/api/msteams-sdk-python
     displayName: Reference
+  - name: Teams Developer CLI
+    items:
+    - name: Overview and setup
+      href: reference/teams-developer-cli/index.md
+    - name: Command reference
+      href: reference/teams-developer-cli/command-reference.md
+    - name: teams login
+      href: reference/teams-developer-cli/login.md
+    - name: teams logout
+      href: reference/teams-developer-cli/logout.md
+    - name: teams status
+      href: reference/teams-developer-cli/status.md
+    - name: teams feedback
+      href: reference/teams-developer-cli/feedback.md
+    - name: teams app
+      href: reference/teams-developer-cli/app.md
+    - name: teams project
+      href: reference/teams-developer-cli/project.md
+    - name: teams config
+      href: reference/teams-developer-cli/config.md
+    - name: teams self-update
+      href: reference/teams-developer-cli/self-update.md
   - name: Live Share SDK and TeamsJS
     href: /javascript/api/overview/msteams-client
     displayName: Reference, TeamsJS, client
