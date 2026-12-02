@@ -51,7 +51,7 @@ teams self-update
 
 ### Azure CLI (optional)
 
-If you plan to create Azure-managed bots or configure OAuth/SSO, install the [Azure CLI](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli):
+If you plan to create Azure-managed bots or configure OAuth/SSO, install the [Azure CLI](/cli/azure/install-azure-cli):
 
 ```bash
 # macOS
@@ -97,26 +97,23 @@ Clears your cached session.
 
 ### Check status
 
+The `teams status` command shows both your current Microsoft 365 login state, including your username, and your Azure CLI connection status.
+
 ```bash
 teams status
 ```
 
-Shows your current login state, including your username. With `-v`, also shows your tenant ID and additional diagnostic details.
+Adding `-v` also displays your tenant ID and additional diagnostic details.
 
 ```bash
 teams status -v
 ```
 
-### Azure CLI authentication
-
-Some operations (Azure-managed bots, OAuth connections, SSO setup) require the Azure CLI. These use your separate Azure CLI login — run `az login` before using these features.
-
-The `teams status` command shows both your Microsoft 365 login state and your Azure CLI connection status.
-
 ## Next steps
 
-- [Create your first Teams bot app](getting-started/quickstart.md).
+- [Quickstart: Create an agent and chat with it in Teams](../../agents-in-teams/quickstart-create-agent-teams-sdk.md)
 - [Explore the command reference](command-reference.md).
 - [Manage Teams apps](app.md).
 - [Create a Teams app project](project.md).
 - [Configure the CLI](config.md).
+

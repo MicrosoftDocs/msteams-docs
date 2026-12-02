@@ -108,4 +108,4 @@ teams app bot migrate <appId> --subscription <id> --resource-group my-rg --creat
 - An Azure subscription
 - Bot must not already be in Azure (check with `teams app bot get`)
 
-See [Bot Locations](concepts/bot-locations.md) for more on why and when to migrate.
+See [Choose an Agent Communication Service registration type for an agent](../../agents-in-teams/choose-agent-registration-type.md) for more on why and when to migrate.

@@ -95,7 +95,7 @@ By default, the bot is Teams-managed (no Azure subscription needed). Use `--azur
 
 **Precedence:** `--azure`/`--teams-managed` flag > `teams config set default-bot-location` > Teams-managed default.
 
-See [Bot Locations](concepts/bot-locations.md) for details on the trade-offs.
+See [Choose an Agent Communication Service registration type for an agent](../../agents-in-teams/choose-agent-registration-type.md) for details on the trade-offs.
 
 #### Messaging mode for app create
 
