@@ -1090,11 +1090,33 @@
     - name: teams feedback
       href: reference/teams-developer-cli/feedback.md
     - name: teams app
-      href: reference/teams-developer-cli/app.md
+      items:
+      - name: Commands
+        href: reference/teams-developer-cli/app.md
+      - name: manifest
+        href: reference/teams-developer-cli/app-manifest.md
+      - name: package
+        href: reference/teams-developer-cli/app-package.md
+      - name: bot
+        href: reference/teams-developer-cli/app-bot.md
+      - name: rsc
+        href: reference/teams-developer-cli/app-rsc.md
+      - name: auth
+        items:
+        - name: Commands
+          href: reference/teams-developer-cli/app-auth.md
+        - name: secret
+          href: reference/teams-developer-cli/app-auth-secret.md
     - name: teams project
-      href: reference/teams-developer-cli/project.md
+      items:
+      - name: Commands
+        href: reference/teams-developer-cli/project.md
+      - name: new
+        href: reference/teams-developer-cli/project-new.md
     - name: teams config
-      href: reference/teams-developer-cli/config.md
+      items:
+      - name: Commands
+        href: reference/teams-developer-cli/config.md
     - name: teams self-update
       href: reference/teams-developer-cli/self-update.md
   - name: Live Share SDK and TeamsJS

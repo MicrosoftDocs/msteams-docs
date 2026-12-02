@@ -2,7 +2,7 @@
 title: "Teams Developer CLI Command Reference"
 description: "Teams Developer CLI commands manage apps, projects, and configuration. Explore global options, structured help, interactive workflows, and messaging modes."
 ms.topic: reference
-ms.date: 12/01/2026
+ms.date: 12/02/2026
 ai-usage: ai-generated
 ---
 
@@ -101,7 +101,14 @@ Restart your Teams SDK application after changing modes; changing `--endpoint` a
 - [teams logout](logout.md)
 - [teams status](status.md)
 - [teams feedback](feedback.md)
-- [teams app and all app subcommands](app.md)
-- [teams project and all project subcommands](project.md)
+- [teams app](app.md)
+  - [teams app manifest](app-manifest.md)
+  - [teams app package](app-package.md)
+  - [teams app bot](app-bot.md)
+  - [teams app rsc](app-rsc.md)
+  - [teams app auth](app-auth.md)
+    - [teams app auth secret](app-auth-secret.md)
+- [teams project](project.md)
+  - [teams project new](project-new.md)
 - [teams config and all config subcommands](config.md)
 - [teams self-update](self-update.md)
