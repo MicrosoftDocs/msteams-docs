@@ -5,7 +5,8 @@ description: Learn about apps for shared and private channels to securely collab
 ms.author: nickwalk
 ms.localizationpriority: high
 ms.topic: article
-ms.date: 11/30/2026
+ms.date: 12/02/2026
+zone_pivot_groups: teams-sdk-languages
 ---
 
 # Agents and tab apps for shared and private channels
@@ -398,11 +399,37 @@ Use this `channelMemberAdded` event to trigger app-specific logic such as:
 * Configuring tabs
 * Starting scheduled jobs
 
-For agent scenarios, use Teams SDK. Register `teams.OnChannelMemberAdded` to handle the `channelMemberAdded` event. To handle channel sharing changes, register the following handlers on the `teams` instance from the earlier example before `app.Run()`. Add `using System.Text.Json;` at the top of your file.
+For agent scenarios, use Teams SDK. The following examples check whether the added member is the agent before running installation-specific logic. For app setup and authentication configuration, see [Teams SDK code basics](concepts/sdk-code-basics.md).
 
 For client-side Teams app experiences, use the [Teams JavaScript client library (TeamsJS)](tabs/how-to/using-teams-client-library.md) to access team and channel context. For more information about accessing context in private and shared channels, see [Get context for your tab](tabs/how-to/access-teams-context.md).
 
+::: zone pivot="teams-sdk-csharp"
+
+Register `teams.OnChannelMemberAdded` to handle the `channelMemberAdded` event. To also handle channel sharing changes, register the following handlers on the `teams` instance from the earlier example before `app.Run()`. Add `using System.Text.Json;` at the top of your file.
+
 ```csharp
+teams.OnChannelMemberAdded(async (context, cancellationToken) =>
+{
+    var agentId = context.Activity.Recipient?.Id;
+    if (agentId is null || context.Activity.MembersAdded is not { } membersAdded)
+    {
+        return;
+    }
+
+    if (!membersAdded.Any(member => member.Id == agentId))
+    {
+        return;
+    }
+
+    var channelData = context.Activity.ChannelData;
+    app.Logger.LogInformation(
+        "Agent added to channel: channelId={ChannelId}, hostTeam={HostTeamId}, tenantId={TenantId}",
+        channelData?.Channel?.Id, channelData?.Team?.Id, context.Activity.TenantId);
+
+    // Add app-specific logic here, such as fetching the roster or starting scheduled jobs.
+    await context.SendAsync("Thanks for adding me to this channel!", cancellationToken);
+});
+
 teams.OnChannelShared(async (context, cancellationToken) =>
 {
     var channelData = context.Activity.ChannelData;
@@ -444,7 +471,123 @@ teams.OnChannelUnshared(async (context, cancellationToken) =>
 });
 ```
 
-Teams SDK routes channel sharing events to `OnChannelShared` and `OnChannelUnshared`. The affected teams are available in the channel data extension properties `sharedWithTeams` and `unsharedFromTeams`, respectively. Use `ChannelData.Properties.Get<T>()` to deserialize these arrays without custom Bot Builder models. Use the host team, channel, and tenant identifiers from the same channel data payload to scope your app-specific logic.
+Teams SDK routes channel sharing events to `OnChannelShared` and `OnChannelUnshared`. The affected teams are available in the channel data extension properties `sharedWithTeams` and `unsharedFromTeams`, respectively. Use `ChannelData.Properties.Get<T>()` to deserialize these arrays without custom Bot Builder models.
+
+::: zone-end
+
+::: zone pivot="teams-sdk-typescript"
+
+Register handlers with `app.on()` before starting the app. If your app already creates an `App` instance, register these handlers on that instance instead of creating another one.
+
+```typescript
+import { App } from '@microsoft/teams.apps';
+
+const app = new App();
+
+app.on('channelMemberAdded', async ({ activity, send }) => {
+  const agentId = activity.recipient?.id;
+  if (!agentId || !activity.membersAdded?.some(member => member.id === agentId)) {
+    return;
+  }
+
+  const channelData = activity.channelData;
+  console.log('Agent added to channel:', {
+    channelId: channelData.channel?.id,
+    hostTeamId: channelData.team?.id,
+    tenantId: channelData.tenant?.id,
+  });
+
+  await send('Thanks for adding me to this channel!');
+});
+
+app.on('channelShared', async ({ activity, send }) => {
+  const channelData = activity.channelData;
+  const sharedWith = channelData.sharedWithTeams;
+  if (!Array.isArray(sharedWith)) {
+    throw new Error('Channel shared event is missing sharedWithTeams.');
+  }
+
+  console.log('ChannelShared:', {
+    channelId: channelData.channel?.id,
+    hostTeamId: channelData.team?.id,
+    tenantId: channelData.tenant?.id,
+    sharedWithCount: sharedWith.length,
+  });
+  for (const team of sharedWith) {
+    console.log('SharedWithTeam:', team);
+  }
+
+  await send(`Channel shared with ${sharedWith.length} team(s).`);
+});
+
+app.on('channelUnshared', async ({ activity, send }) => {
+  const channelData = activity.channelData;
+  const unsharedFrom = channelData.unsharedFromTeams;
+  if (!Array.isArray(unsharedFrom)) {
+    throw new Error('Channel unshared event is missing unsharedFromTeams.');
+  }
+
+  console.log('ChannelUnshared:', {
+    channelId: channelData.channel?.id,
+    hostTeamId: channelData.team?.id,
+    tenantId: channelData.tenant?.id,
+    unsharedFromCount: unsharedFrom.length,
+  });
+  for (const team of unsharedFrom) {
+    console.log('UnsharedFromTeam:', team);
+  }
+
+  await send(`Channel unshared from ${unsharedFrom.length} team(s).`);
+});
+```
+
+The `channelShared` and `channelUnshared` handlers read the affected teams from `activity.channelData.sharedWithTeams` and `activity.channelData.unsharedFromTeams`, respectively.
+
+::: zone-end
+
+::: zone pivot="teams-sdk-python"
+
+Use `@app.on_conversation_update` and check `channel_data.event_type` for `channelMemberAdded`. Register the handler before starting the app. If your app already creates an `App` instance, use that instance instead of creating another one.
+
+```python
+import logging
+
+from microsoft_teams.api import ConversationUpdateActivity
+from microsoft_teams.apps import ActivityContext, App
+
+app = App()
+logger = logging.getLogger(__name__)
+
+
+@app.on_conversation_update
+async def on_channel_member_added(
+    context: ActivityContext[ConversationUpdateActivity],
+):
+    activity = context.activity
+    channel_data = activity.channel_data
+    if channel_data is None or channel_data.event_type != "channelMemberAdded":
+        return
+
+    agent_id = activity.recipient.id if activity.recipient else None
+    if not agent_id or not any(
+        member.id == agent_id for member in (activity.members_added or [])
+    ):
+        return
+
+    logger.info(
+        "Agent added to channel: channelId=%s, hostTeam=%s, tenantId=%s",
+        channel_data.channel.id if channel_data.channel else None,
+        channel_data.team.id if channel_data.team else None,
+        channel_data.tenant.id if channel_data.tenant else None,
+    )
+    await context.send("Thanks for adding me to this channel!")
+```
+
+This Python example handles agent membership only. It doesn't include channel shared or unshared handlers.
+
+::: zone-end
+
+Use the host team, channel, and tenant identifiers from the same channel data payload to scope your app-specific logic.
 
 ## Authenticate external users to access app content in SharePoint
 
