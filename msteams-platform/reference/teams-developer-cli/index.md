@@ -1,7 +1,7 @@
 ---
 title: "Teams Developer CLI Overview and Setup"
 description: "Teams Developer CLI helps you manage Microsoft Teams apps from the command line. Learn how to install the CLI, sign in, and choose a development workflow."
-ms.topic: conceptual
+ms.topic: article
 ms.date: 12/01/2026
 ai-usage: ai-generated
 ---
