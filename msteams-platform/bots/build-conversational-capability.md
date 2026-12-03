@@ -561,9 +561,11 @@ Messages sent between users and agents include internal channel data within the 
 
 ### Send a typing indicator
 
-Send a typing indicator to let the user know that your agent is preparing a response, such as when it calls an external service. A typing indicator is an activity with its `type` set to `typing`, rather than a text message.
+Users expect a timely response to their messages. If your agent takes time to call an external service or execute a query without acknowledging the message, users might send the request again or assume the agent isn't working.
 
-Send the indicator before starting the operation, then send the response when it's ready.
+Send a typing indicator to let the user know that your agent received the message and is preparing a response. A typing indicator is an activity with its `type` set to `typing`, rather than a text message. Send the indicator before starting the operation, then send the response when it's ready.
+
+The following examples use a three-second delay to simulate processing and make the typing indicator visible. In your agent, replace the delay with the asynchronous operation that prepares the response.
 
 ::: zone pivot="teams-sdk-csharp"
 
@@ -573,7 +575,8 @@ The following example uses C# SDK v2.1:
 teams.OnMessage(async (context, cancellationToken) =>
 {
     await context.TypingAsync(cancellationToken);
-    // Perform your asynchronous operation here.
+    // Example delay only. Replace with your asynchronous operation.
+    await Task.Delay(3000, cancellationToken);
     await context.SendAsync("Your request is complete.", cancellationToken);
 });
 ```
@@ -585,7 +588,8 @@ teams.OnMessage(async (context, cancellationToken) =>
 ```typescript
 app.on('message', async ({ send }) => {
   await send({ type: 'typing' });
-  // Perform your asynchronous operation here.
+  // Example delay only. Replace with your asynchronous operation.
+  await new Promise((resolve) => setTimeout(resolve, 3000));
   await send('Your request is complete.');
 });
 ```
@@ -595,13 +599,16 @@ app.on('message', async ({ send }) => {
 ::: zone pivot="teams-sdk-python"
 
 ```python
+import asyncio
+
 from microsoft_teams.api import MessageActivity, TypingActivityInput
 from microsoft_teams.apps import ActivityContext
 
 @app.on_message
 async def handle_message(ctx: ActivityContext[MessageActivity]):
     await ctx.send(TypingActivityInput())
-    # Perform your asynchronous operation here.
+    # Example delay only. Replace with your asynchronous operation.
+    await asyncio.sleep(3)
     await ctx.send("Your request is complete.")
 ```
 
@@ -614,6 +621,8 @@ The following JSON shows a typing indicator activity:
   "type": "typing"
 }
 ```
+
+To show more detailed progress, such as the steps your agent is working on and their status, see [Plans and steps for Teams agents](../agents-in-teams/integrate-ai/agent-plans.md).
 
 ### Receive undelete message activity
 
