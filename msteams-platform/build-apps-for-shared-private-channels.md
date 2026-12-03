@@ -492,13 +492,22 @@ import { App } from '@microsoft/teams.apps';
 
 const app = new App();
 
-app.on('membersAdded', async ({ activity, send }) => {
-  const agentId = activity.recipient?.id;
-  for (const member of activity.membersAdded ?? []) {
-    if (member.id !== agentId) {
-      await send(`Member ${member.name} (ID ${member.id}) added.`);
-    }
-  }
+app.on('conversationUpdate', async ({ activity, send, next }) => {
+const agentId = activity.recipient?.id;
+
+for (const member of activity.membersAdded ?? []) {
+if (member.id !== agentId) {
+await send(Member ${member.name} (ID ${member.id}) added.);
+}
+}
+
+for (const member of activity.membersRemoved ?? []) {
+if (member.id !== agentId) {
+await send(Member ${member.name} (ID ${member.id}) removed.);
+}
+}
+
+await next();
 });
 ```
 
