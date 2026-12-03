@@ -2,7 +2,7 @@
 title: "Teams Developer CLI App Bot Command Reference"
 description: "Teams Developer CLI app bot commands inspect bot registrations and migrate Teams-managed bots to Azure. Review syntax, options, and prerequisites."
 ms.topic: reference
-ms.date: 12/02/2026
+ms.date: 12/03/2026
 ai-usage: ai-generated
 ---
 
@@ -59,6 +59,7 @@ teams app bot migrate [appId] [options]
 |------|-------------|
 | `--subscription <id>` | [OPTIONAL] Azure subscription ID |
 | `--resource-group <name>` | Azure resource group (required) |
+| `--azure-name <name>` | [OPTIONAL] Azure Bot resource name (default: bot id) |
 | `--create-resource-group` | [OPTIONAL] Create the resource group if it doesn't exist |
 | `--region <name>` | [OPTIONAL] Azure region for resource group (default: westus2) |
 | `--json` | [OPTIONAL] Output as JSON |

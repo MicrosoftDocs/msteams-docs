@@ -1107,6 +1107,22 @@
           href: reference/teams-developer-cli/app-auth.md
         - name: secret
           href: reference/teams-developer-cli/app-auth-secret.md
+    - name: teams agent
+      items:
+      - name: Commands
+        href: reference/teams-developer-cli/agent.md
+      - name: blueprint
+        items:
+        - name: Commands
+          href: reference/teams-developer-cli/agent-blueprint.md
+        - name: permissions
+          href: reference/teams-developer-cli/agent-blueprint-permissions.md
+      - name: user
+        items:
+        - name: Commands
+          href: reference/teams-developer-cli/agent-user.md
+        - name: permissions
+          href: reference/teams-developer-cli/agent-user-permissions.md
     - name: teams project
       items:
       - name: Commands

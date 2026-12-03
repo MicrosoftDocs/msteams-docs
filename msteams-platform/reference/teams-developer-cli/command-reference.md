@@ -1,8 +1,8 @@
 ---
 title: "Teams Developer CLI Command Reference"
-description: "Teams Developer CLI commands manage apps, projects, and configuration. Explore global options, structured help, interactive workflows, and messaging modes."
+description: "Teams Developer CLI commands manage apps, Agent 365 agents, projects, and configuration. Explore global options, command groups, and interactive workflows."
 ms.topic: reference
-ms.date: 12/02/2026
+ms.date: 12/03/2026
 ai-usage: ai-generated
 ---
 
@@ -30,7 +30,7 @@ teams
 ├── feedback                       Open the CLI feedback issue form on GitHub
 ├── app                            Manage Teams apps (interactive menu)
 │   ├── list                       List your Teams apps
-│   ├── create                     Create a new Teams app with bot
+│   ├── create                     Create a new Teams app with a bot
 │   ├── get [appId]                Get a Teams app
 │   ├── update [appId]             Update app properties
 │   ├── doctor [appId]             Run diagnostic checks
@@ -51,6 +51,25 @@ teams
 │   └── auth
 │       └── secret
 │           └── create [appId]     Generate client secret
+├── agent                          Manage Microsoft Agent 365 agents
+│   ├── blueprint                  Manage agent blueprints
+│   │   ├── create [name]          Create an agent blueprint
+│   │   ├── update [blueprintId]   Update name or messaging endpoint
+│   │   ├── delete [blueprintId]   Delete a blueprint and its resources
+│   │   └── permissions
+│   │       ├── list <blueprintId> List granted and inheritable permissions
+│   │       ├── add <blueprintId> <scopes> Grant delegated scopes
+│   │       ├── remove <blueprintId> <scopes> Revoke delegated scopes
+│   │       └── set <blueprintId> <scopes> Set exact delegated scopes
+│   └── user                       Manage agentic users
+│       ├── create [blueprintId]   Create an agentic user and identity
+│       ├── update [userIdOrUpn]   Update name, usage location, license, or UPN
+│       ├── delete [userIdOrUpn]   Delete user and identity, keeping blueprint
+│       └── permissions
+│           ├── list <userIdOrUpn> List directly granted permissions
+│           ├── add <userIdOrUpn> <scopes> Grant delegated scopes
+│           ├── remove <userIdOrUpn> <scopes> Revoke delegated scopes
+│           └── set <userIdOrUpn> <scopes> Set exact delegated scopes
 ├── project                        Create and configure Teams app projects
 │   └── new                        Create a new Teams app project
 │       ├── typescript [name]      Create a new TypeScript Teams app
@@ -108,6 +127,11 @@ Restart your Teams SDK application after changing modes; changing `--endpoint` a
   - [teams app rsc](app-rsc.md)
   - [teams app auth](app-auth.md)
     - [teams app auth secret](app-auth-secret.md)
+- [teams agent](agent.md)
+  - [teams agent blueprint](agent-blueprint.md)
+    - [teams agent blueprint permissions](agent-blueprint-permissions.md)
+  - [teams agent user](agent-user.md)
+    - [teams agent user permissions](agent-user-permissions.md)
 - [teams project](project.md)
   - [teams project new](project-new.md)
 - [teams config and all config subcommands](config.md)

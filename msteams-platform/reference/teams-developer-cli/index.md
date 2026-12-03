@@ -2,7 +2,7 @@
 title: "Teams Developer CLI Overview and Setup"
 description: "Teams Developer CLI helps you manage Microsoft Teams apps from the command line. Learn how to install the CLI, sign in, and choose a development workflow."
 ms.topic: article
-ms.date: 12/01/2026
+ms.date: 12/03/2026
 ai-usage: ai-generated
 ---
 
@@ -16,6 +16,7 @@ The Teams Developer CLI (`teams`) is a command-line tool for creating, managing,
 - **Bot registration** — Register bots with Teams or Azure, migrate between them, and configure messaging endpoints.
 - **Messaging modes** — Use sockets for local bot development without a public endpoint or tunnel, or HTTP for deployed endpoints. See [messaging-mode commands](command-reference.md#messaging-mode-commands) for setup and current availability requirements.
 - **Authentication** — Generate client secrets for your Microsoft Entra app registrations and manage bot credentials.
+- **Agent 365** — Create and manage agent blueprints, agentic users, and delegated permissions. See the [agent command reference](agent.md) for prerequisites.
 - **AI agent friendly** — Structured JSON help output for AI consumption.
 
 
@@ -25,7 +26,7 @@ The Teams Developer CLI (`teams`) is a command-line tool for creating, managing,
 
 - **Node.js** 22.12 or later
 - **npm** (comes with Node.js)
-- **Azure CLI** (`az`) — only needed for Azure-managed bot operations (optional)
+- **Azure CLI** (`az`) — required for Azure-managed bot operations and Agent 365 commands (optional for other commands)
 
 ### Install
 
@@ -51,7 +52,7 @@ teams self-update
 
 ### Azure CLI (optional)
 
-If you plan to create Azure-managed bots or configure OAuth/SSO, install the [Azure CLI](/cli/azure/install-azure-cli):
+If you plan to create Azure-managed bots, configure OAuth/SSO, or use Agent 365 commands, install the [Azure CLI](/cli/azure/install-azure-cli):
 
 ```bash
 # macOS
@@ -66,6 +67,8 @@ Then sign in:
 ```bash
 az login
 ```
+
+Agent 365 commands use this Azure CLI session to acquire an admin-delegated Graph token, separate from `teams login`. They also require the [agent command prerequisites](agent.md#prerequisites), including a Global Administrator role in the target tenant.
 
 ## Authentication
 
@@ -114,6 +117,7 @@ teams status -v
 - [Quickstart: Create an agent and chat with it in Teams](../../agents-in-teams/quickstart-create-agent-teams-sdk.md)
 - [Explore the command reference](command-reference.md).
 - [Manage Teams apps](app.md).
+- [Manage Agent 365 agents](agent.md).
 - [Create a Teams app project](project.md).
 - [Configure the CLI](config.md).
 
