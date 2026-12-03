@@ -24,61 +24,61 @@ All teams commands. Run any command with `--help` for inline usage.
 
 ```
 teams
-├── login                          Log in to Microsoft 365
-├── logout                         Log out of Microsoft 365
-├── status                         Show current CLI status
-├── feedback                       Open the CLI feedback issue form on GitHub
-├── app                            Manage Teams apps (interactive menu)
-│   ├── list                       List your Teams apps
-│   ├── create                     Create a new Teams app with a bot
-│   ├── get [appId]                Get a Teams app
-│   ├── update [appId]             Update app properties
-│   ├── doctor [appId]             Run diagnostic checks
+├── login                                      Log in to Microsoft 365
+├── logout                                     Log out of Microsoft 365
+├── status                                     Show current CLI status
+├── feedback                                   Open the CLI feedback issue form on GitHub
+├── app                                        Manage Teams apps (interactive menu)
+│   ├── list                                   List your Teams apps
+│   ├── create                                 Create a new Teams app with a bot
+│   ├── get [appId]                            Get a Teams app
+│   ├── update [appId]                         Update app properties
+│   ├── doctor [appId]                         Run diagnostic checks
 │   ├── manifest
-│   │   ├── download [appId]       Download manifest
-│   │   ├── upload <file-path> [appId] Upload manifest
-│   │   └── update [appId]         Update manifest fields
+│   │   ├── download [appId]                   Download manifest
+│   │   ├── upload <file-path> [appId]         Upload manifest
+│   │   └── update [appId]                     Update manifest fields
 │   ├── package
-│   │   └── download [appId]       Download app package
+│   │   └── download [appId]                   Download app package
 │   ├── bot
-│   │   ├── get [appId]            Get bot location
-│   │   └── migrate [appId]        Migrate bot to Azure
+│   │   ├── get [appId]                        Get bot location
+│   │   └── migrate [appId]                    Migrate bot to Azure
 │   ├── rsc
-│   │   ├── list <teamsAppId>      List RSC permissions
-│   │   ├── add <teamsAppId>       Add RSC permission
-│   │   ├── remove <teamsAppId>    Remove RSC permission
-│   │   └── set <teamsAppId>       Declaratively set RSC permissions
+│   │   ├── list <teamsAppId>                  List RSC permissions
+│   │   ├── add <teamsAppId>                   Add RSC permission
+│   │   ├── remove <teamsAppId>                Remove RSC permission
+│   │   └── set <teamsAppId>                   Declaratively set RSC permissions
 │   └── auth
 │       └── secret
-│           └── create [appId]     Generate client secret
-├── agent                          Manage Microsoft Agent 365 agents
-│   ├── blueprint                  Manage agent blueprints
-│   │   ├── create [name]          Create an agent blueprint
-│   │   ├── update [blueprintId]   Update name or messaging endpoint
-│   │   ├── delete [blueprintId]   Delete a blueprint and its resources
+│           └── create [appId]                 Generate client secret
+├── agent                                      Manage Microsoft Agent 365 agents
+│   ├── blueprint                              Manage agent blueprints
+│   │   ├── create [name]                      Create an agent blueprint
+│   │   ├── update [blueprintId]               Update name or messaging endpoint
+│   │   ├── delete [blueprintId]               Delete a blueprint and its resources
 │   │   └── permissions
-│   │       ├── list <blueprintId> List granted and inheritable permissions
-│   │       ├── add <blueprintId> <scopes> Grant delegated scopes
-│   │       ├── remove <blueprintId> <scopes> Revoke delegated scopes
-│   │       └── set <blueprintId> <scopes> Set exact delegated scopes
-│   └── user                       Manage agentic users
-│       ├── create [blueprintId]   Create an agentic user and identity
-│       ├── update [userIdOrUpn]   Update name, usage location, license, or UPN
-│       ├── delete [userIdOrUpn]   Delete user and identity, keeping blueprint
+│   │       ├── list <blueprintId>             List granted and inheritable permissions
+│   │       ├── add <blueprintId> <scopes>     Grant delegated scopes
+│   │       ├── remove <blueprintId> <scopes>  Revoke delegated scopes
+│   │       └── set <blueprintId> <scopes>     Set exact delegated scopes
+│   └── user                                   Manage agentic users
+│       ├── create [blueprintId]               Create an agentic user and identity
+│       ├── update [userIdOrUpn]               Update name, usage location, license, or UPN
+│       ├── delete [userIdOrUpn]               Delete user and identity, keeping blueprint
 │       └── permissions
-│           ├── list <userIdOrUpn> List directly granted permissions
-│           ├── add <userIdOrUpn> <scopes> Grant delegated scopes
-│           ├── remove <userIdOrUpn> <scopes> Revoke delegated scopes
-│           └── set <userIdOrUpn> <scopes> Set exact delegated scopes
-├── project                        Create and configure Teams app projects
-│   └── new                        Create a new Teams app project
-│       ├── typescript [name]      Create a new TypeScript Teams app
-│       ├── csharp [name]          Create a new C# Teams app
-│       └── python [name]          Create a new Python Teams app
-├── config                         Manage CLI configuration
-│   ├── get [key]                  Show configuration values
-│   └── set <key> [value]          Set a configuration value
-└── self-update                    Update to latest version
+│           ├── list <userIdOrUpn>             List directly granted permissions
+│           ├── add <userIdOrUpn> <scopes>     Grant delegated scopes
+│           ├── remove <userIdOrUpn> <scopes>  Revoke delegated scopes
+│           └── set <userIdOrUpn> <scopes>     Set exact delegated scopes
+├── project                                    Create and configure Teams app projects
+│   └── new                                    Create a new Teams app project
+│       ├── typescript [name]                  Create a new TypeScript Teams app
+│       ├── csharp [name]                      Create a new C# Teams app
+│       └── python [name]                      Create a new Python Teams app
+├── config                                     Manage CLI configuration
+│   ├── get [key]                              Show configuration values
+│   └── set <key> [value]                      Set a configuration value
+└── self-update                                Update to latest version
 ```
 
 ## Structured help
