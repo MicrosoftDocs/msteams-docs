@@ -559,6 +559,71 @@ HTTP Request: {Service URL of your agent}/v3/conversations/{conversationId}/acti
 
 Messages sent between users and agents include internal channel data within the message. This data allows the agent to communicate properly on that channel. The Teams SDK allows you to modify the message structure.
 
+### Send a typing indicator
+
+Users expect a timely response to their messages. If your agent takes time to call an external service or execute a query without acknowledging the message, users might send the request again or assume the agent isn't working.
+
+Send a typing indicator to let the user know that your agent received the message and is preparing a response. A typing indicator is an activity with its `type` set to `typing`, rather than a text message. Send the indicator before starting the operation, then send the response when it's ready.
+
+The following examples use a three-second delay to simulate processing and make the typing indicator visible. In your agent, replace the delay with the asynchronous operation that prepares the response.
+
+::: zone pivot="teams-sdk-csharp"
+
+The following example uses C# SDK v2.1:
+
+```csharp
+teams.OnMessage(async (context, cancellationToken) =>
+{
+    await context.TypingAsync(cancellationToken);
+    // Example delay only. Replace with your asynchronous operation.
+    await Task.Delay(3000, cancellationToken);
+    await context.SendAsync("Your request is complete.", cancellationToken);
+});
+```
+
+::: zone-end
+
+::: zone pivot="teams-sdk-typescript"
+
+```typescript
+app.on('message', async ({ send }) => {
+  await send({ type: 'typing' });
+  // Example delay only. Replace with your asynchronous operation.
+  await new Promise((resolve) => setTimeout(resolve, 3000));
+  await send('Your request is complete.');
+});
+```
+
+::: zone-end
+
+::: zone pivot="teams-sdk-python"
+
+```python
+import asyncio
+
+from microsoft_teams.api import MessageActivity, TypingActivityInput
+from microsoft_teams.apps import ActivityContext
+
+@app.on_message
+async def handle_message(ctx: ActivityContext[MessageActivity]):
+    await ctx.send(TypingActivityInput())
+    # Example delay only. Replace with your asynchronous operation.
+    await asyncio.sleep(3)
+    await ctx.send("Your request is complete.")
+```
+
+::: zone-end
+
+The following JSON shows a typing indicator activity:
+
+```json
+{
+  "type": "typing"
+}
+```
+
+To show more detailed progress, such as the steps your agent is working on and their status, see [Plans and steps for Teams agents](../agents-in-teams/integrate-ai/agent-plans.md).
+
 ### Receive undelete message activity
 
 When you undelete a message, the agent gets a notification of the undelete message activity.
@@ -1369,6 +1434,8 @@ A typical `channelData` object in an activity sent to your agent contains the fo
   - `name`: Channel name passed only in cases of channel modification events.
 - `channelData.teamsTeamId`: Deprecated. This property is only included for backward compatibility.
 - `channelData.teamsChannelId`: Deprecated. This property is only included for backward compatibility.
+- `convertedFromConversation.id`: In membership update and installation scenarios, avoid sending welcome messages if this property is present.
+- `settings.backgroundInstall`: When `true` in an installation activity, indicates that Teams installed the agent automatically.
 - `app`: Available in one-on-one (personal-app) conversations. Contains the app ID and the installed manifest version of the app associated with the activity. In some scenarios, `channelData.app` may not be provided, such as when the agent isn't installed for the user or when multiple apps map to a single bot ID. Your agent must handle the case where this field is absent.
   - `id`: The app ID.
   - `version`: The manifest version of the installed app.
