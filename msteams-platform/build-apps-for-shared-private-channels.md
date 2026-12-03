@@ -5,7 +5,8 @@ description: Learn about apps for shared and private channels to securely collab
 ms.author: nickwalk
 ms.localizationpriority: high
 ms.topic: article
-ms.date: 09/17/2026
+ms.date: 12/02/2026
+zone_pivot_groups: teams-sdk-languages
 ---
 
 # Agents and tab apps for shared and private channels
@@ -157,6 +158,10 @@ Apps must function cross-tenant in installation and usage. The group ID returned
 | Shared | Empty | Host team Microsoft Entra group ID |
 
 Always use `channel.ownerGroupId` (or `hostTeamGroupId` in TeamsJS v1) as the `{team-id}` when you call the Microsoft Graph channel APIs described in this article.
+
+The Microsoft Graph examples use an authenticated `graphClient` from `@microsoft/microsoft-graph-client` in TypeScript and an authenticated `graph_client` from `msgraph` in Python. For installation, authentication, and client initialization, see [Install the SDK](/graph/sdks/sdk-installation) and [Create a Microsoft Graph client](/graph/sdks/create-client). Use the permissions listed in each linked API reference.
+
+Supply your host team ID and channel ID as `teamId` and `channelId` in TypeScript, or `team_id` and `channel_id` in Python. Collection examples show a single request; follow any `@odata.nextLink` in the response to retrieve subsequent pages. For more information, see [Paging through Microsoft Graph data](/graph/paging).
   
 ### Manage channel membership
 
@@ -165,6 +170,28 @@ Use the `allMembers` API to manage and monitor channel memberships across standa
 ```HTTP
 GET /teams/{team-id}/channels/{channel-id}/allMembers
 ```
+
+::: zone pivot="teams-sdk-typescript"
+
+```typescript
+const members = await graphClient
+  .api(`/teams/${encodeURIComponent(teamId)}/channels/${encodeURIComponent(channelId)}/allMembers`)
+  .get();
+```
+
+::: zone-end
+
+::: zone pivot="teams-sdk-python"
+
+```python
+members = await (
+    graph_client.teams.by_team_id(team_id)
+    .channels.by_channel_id(channel_id)
+    .all_members.get()
+)
+```
+
+::: zone-end
 
 > [!NOTE]
 > Earlier guidance built the shared channel roster in three steps: list direct members with `GET /teams/{host-team-group-id}/channels/{channel-id}/members`, list shared teams with `GET /teams/{host-team-group-id}/channels/{channel-id}/sharedWithTeams`, and then list the members of each shared team with `GET /teams/{host-team-group-id}/channels/{channel-id}/sharedWithTeams/{team-id}/members`. A single `allMembers` call replaces this pattern. Use the `@microsoft.graph.originalSourceMembershipUrl` annotation to distinguish direct and indirect members, and use the `doesUserHaveAccess` API to confirm whether a user still has access after a removal.
@@ -194,23 +221,133 @@ You can manage indirect membership in channels by using the following Microsoft 
     GET /teams/{team-id}/channels/{channel-id}/allMembers
     ```
 
+    ::: zone pivot="teams-sdk-typescript"
+
+    ```typescript
+    const members = await graphClient
+      .api(`/teams/${encodeURIComponent(teamId)}/channels/${encodeURIComponent(channelId)}/allMembers`)
+      .get();
+    ```
+
+    ::: zone-end
+
+    ::: zone pivot="teams-sdk-python"
+
+    ```python
+    members = await (
+        graph_client.teams.by_team_id(team_id)
+        .channels.by_channel_id(channel_id)
+        .all_members.get()
+    )
+    ```
+
+    ::: zone-end
+
 * Use the `doesUserHaveAccess` API to check if the user is removed from the channel and can view all user accesses and relevant permissions. Apps with classic application permissions and RSC permissions can use this API.
+
+    For the following examples, `userId` and `userTenantId` (Python: `user_id` and `user_tenant_id`) are the user's Microsoft Entra object ID and tenant ID, both GUIDs. These examples identify the user by ID rather than by user principal name.
+
+    > [!IMPORTANT]
+    > These access-check examples use the [beta doesUserHaveAccess API](/graph/api/channel-doesuserhaveaccess?view=graph-rest-beta&preserve-view=true). Beta APIs aren't supported for production use. The Python example requires `msgraph-beta-sdk` and a `beta_graph_client` initialized with `GraphServiceClient` from `msgraph_beta`. See [Use the Microsoft Graph SDKs with the beta API](/graph/sdks/use-beta).
 
     ```HTTP
     GET /teams/{team-id}/channels/{channel-id}/doesUserHaveAccess(userId='@userid',tenantId='@TenantID',userPrincipalName='@UserPrincipalName')
     ```
 
+    ::: zone pivot="teams-sdk-typescript"
+
+    ```typescript
+    const access = await graphClient
+      .api(`/teams/${encodeURIComponent(teamId)}/channels/${encodeURIComponent(channelId)}/doesUserHaveAccess(userId='${encodeURIComponent(userId)}',tenantId='${encodeURIComponent(userTenantId)}')`)
+      .version('beta')
+      .get();
+    ```
+
+    ::: zone-end
+
+    ::: zone pivot="teams-sdk-python"
+
+    The Python beta SDK exposes the function through the following generated request builder. Use `with_url()` to specify the user-ID-and-tenant-ID request shown in the API reference.
+
+    ```python
+    from urllib.parse import quote
+
+    access_url = (
+        "https://graph.microsoft.com/beta"
+        f"/teams/{quote(team_id, safe='')}/channels/{quote(channel_id, safe='')}"
+        f"/doesUserHaveAccess(userId='{quote(user_id, safe='')}',"
+        f"tenantId='{quote(user_tenant_id, safe='')}')"
+    )
+    access_request = (
+        beta_graph_client.teams.by_team_id(team_id)
+        .channels.by_channel_id(channel_id)
+        .does_user_have_accessuser_id_user_id_tenant_id_tenant_id_user_principal_name_user_principal_name
+    )
+    access = await access_request.with_url(access_url).get()
+    ```
+
+    ::: zone-end
+
 * Use the `sharedWithTeams` API to list all teams a channel is shared with.
+
+    For more information, see [List sharedWithChannelTeamInfo](/graph/api/sharedwithchannelteaminfo-list).
 
     ```HTTP
     GET /teams/{team-id}/channels/{channel-id}/sharedWithTeams
     ```
 
+    ::: zone pivot="teams-sdk-typescript"
+
+    ```typescript
+    const sharedTeams = await graphClient
+      .api(`/teams/${encodeURIComponent(teamId)}/channels/${encodeURIComponent(channelId)}/sharedWithTeams`)
+      .get();
+    ```
+
+    ::: zone-end
+
+    ::: zone pivot="teams-sdk-python"
+
+    ```python
+    shared_teams = await (
+        graph_client.teams.by_team_id(team_id)
+        .channels.by_channel_id(channel_id)
+        .shared_with_teams.get()
+    )
+    ```
+
+    ::: zone-end
+
 * Use the `allowedMembers` API to get users from a shared team who can access a shared channel.
+
+    Set `sharedWithTeamId` (Python: `shared_with_team_id`) to the `id` of the relevant entry returned by `sharedWithTeams`. For more information, see [List allowedMembers](/graph/api/sharedwithchannelteaminfo-list-allowedmembers).
 
     ```HTTP
     GET /teams/{team-id}/channels/{channel-id}/sharedWithTeams/{sharewithteamsId}/allowedMembers
     ```
+
+    ::: zone pivot="teams-sdk-typescript"
+
+    ```typescript
+    const allowedMembers = await graphClient
+      .api(`/teams/${encodeURIComponent(teamId)}/channels/${encodeURIComponent(channelId)}/sharedWithTeams/${encodeURIComponent(sharedWithTeamId)}/allowedMembers`)
+      .get();
+    ```
+
+    ::: zone-end
+
+    ::: zone pivot="teams-sdk-python"
+
+    ```python
+    allowed_members = await (
+        graph_client.teams.by_team_id(team_id)
+        .channels.by_channel_id(channel_id)
+        .shared_with_teams.by_shared_with_channel_team_info_id(shared_with_team_id)
+        .allowed_members.get()
+    )
+    ```
+
+    ::: zone-end
 
     >[!NOTE]
     >The `allowedMembers` API returns only newly associated users and doesn't apply to unshared events.
@@ -277,62 +414,148 @@ Your agent receives a member removed event in the following scenarios:
 
 For more information, see [Conversation events](/graph/teams-changenotifications-teammembership).
 
-If you install the agent in the team or channel, the Agents SDK receives a `conversationUpdate` activity through the `OnConversationUpdateActivityAsync` method when you add a shared channel to another team.
+If you install the agent in the team or channel, Teams SDK receives a `conversationUpdate` activity when you add a shared channel to another team.
 
-When you add a new member to a shared channel, the ```OnMembersAddedAsync``` method is called. This method provides the context and details of the user who was added, so the agent can respond accordingly.
+The following examples apply to both direct and indirect member add and remove events. They skip the agent's own membership entry. For app setup and authentication configuration, see [Teams SDK code basics](concepts/sdk-code-basics.md) and [Teams agent event reference](bots/agent-activity-handler-reference.md).
 
-The following Agents SDK examples apply to both direct and indirect member add and remove events.
+::: zone pivot="teams-sdk-csharp"
+
+These C# examples use Teams SDK v2.2 or later. Register handlers with `teams.OnMembersAdded` and `teams.OnMembersRemoved`. Each handler receives a `Context<ConversationUpdateActivity>` that provides the activity and details of the affected users.
 
 Member added event
 
 ```csharp
-public async Task OnMembersAddedAsync(ITurnContext turnContext, AppState turnState, CancellationToken cancellationToken)
-{
-    var membersAdded = turnContext.Activity.MembersAdded;
+using Microsoft.Teams.Apps;
 
-    List<string> addedMembers = new List<string>();
-    foreach (var member in membersAdded)
+WebApplicationBuilder builder = WebApplication.CreateSlimBuilder(args);
+builder.Services.AddTeamsBotApplication();
+WebApplication app = builder.Build();
+TeamsBotApplication teams = app.UseTeamsBotApplication();
+
+teams.OnMembersAdded(async (context, cancellationToken) =>
+{
+    if (context.Activity.MembersAdded is not { } membersAdded)
     {
-        if (member.Id != turnContext.Activity.Recipient.Id)
-        {
-            addedMembers.Add($"Member {member.Name} (ID {member.Id}) added.");
-        }
+        return;
     }
 
-    await ActivityUtils.SendAdaptiveCard(
-        "Member Added",
-        addedMembers,
-        new List<object> { "membersAdded", membersAdded },
-        turnContext,
-        cancellationToken).ConfigureAwait(false);
+    var agentId = context.Activity.Recipient?.Id;
+    foreach (var member in membersAdded)
+    {
+        if (member.Id != agentId)
+        {
+            await context.SendAsync(
+                $"Member {member.Name} (ID {member.Id}) added.",
+                cancellationToken);
+        }
+    }
+});
+
+app.Run();
 ```
 
 Member removed event
 
-```csharp
-public async Task OnMembersRemovedAsync(ITurnContext turnContext, AppState turnState, CancellationToken cancellationToken)
-{
-    var membersRemoved = turnContext.Activity.MembersRemoved;
+Register this handler on the same `teams` instance before `app.Run()`.
 
-    List<string> removedMembers = new List<string>();
-    foreach (var member in membersRemoved)
+```csharp
+teams.OnMembersRemoved(async (context, cancellationToken) =>
+{
+    if (context.Activity.MembersRemoved is not { } membersRemoved)
     {
-        if (member.Id != turnContext.Activity.Recipient.Id)
-        {
-            removedMembers.Add($"Member {member.Name} (ID {member.Id}) removed.");
-        }
+        return;
     }
 
-    await ActivityUtils.SendAdaptiveCard(
-        "Member Removed",
-        removedMembers,
-        new List<object> { "membersRemoved", membersRemoved },
-        turnContext,
-        cancellationToken).ConfigureAwait(false);
-}
+    var agentId = context.Activity.Recipient?.Id;
+    foreach (var member in membersRemoved)
+    {
+        if (member.Id != agentId)
+        {
+            await context.SendAsync(
+                $"Member {member.Name} (ID {member.Id}) removed.",
+                cancellationToken);
+        }
+    }
+});
 ```
 
----
+::: zone-end
+
+::: zone pivot="teams-sdk-typescript"
+
+Register `membersAdded` and `membersRemoved` handlers on the same `App` instance before calling `app.start()`.
+
+Member added event
+
+```typescript
+import { App } from '@microsoft/teams.apps';
+
+const app = new App();
+
+app.on('conversationUpdate', async ({ activity, send, next }) => {
+const agentId = activity.recipient?.id;
+
+for (const member of activity.membersAdded ?? []) {
+if (member.id !== agentId) {
+await send(Member ${member.name} (ID ${member.id}) added.);
+}
+}
+
+for (const member of activity.membersRemoved ?? []) {
+if (member.id !== agentId) {
+await send(Member ${member.name} (ID ${member.id}) removed.);
+}
+}
+
+await next();
+});
+```
+
+Member removed event
+
+```typescript
+app.on('membersRemoved', async ({ activity, send }) => {
+  const agentId = activity.recipient?.id;
+  for (const member of activity.membersRemoved ?? []) {
+    if (member.id !== agentId) {
+      await send(`Member ${member.name} (ID ${member.id}) removed.`);
+    }
+  }
+});
+```
+
+::: zone-end
+
+::: zone pivot="teams-sdk-python"
+
+Use `@app.on_conversation_update` and inspect `members_added` and `members_removed` in the same handler. Register it before starting the app. Calling `context.next()` allows later matching handlers, such as the channel-installation handler, to run.
+
+```python
+from microsoft_teams.api import ConversationUpdateActivity
+from microsoft_teams.apps import ActivityContext, App
+
+app = App()
+
+
+@app.on_conversation_update
+async def on_members_changed(
+    context: ActivityContext[ConversationUpdateActivity],
+):
+    activity = context.activity
+    agent_id = activity.recipient.id if activity.recipient else None
+
+    for member in activity.members_added or []:
+        if member.id != agent_id:
+            await context.send(f"Member {member.name} (ID {member.id}) added.")
+
+    for member in activity.members_removed or []:
+        if member.id != agent_id:
+            await context.send(f"Member {member.name} (ID {member.id}) removed.")
+
+    await context.next()
+```
+
+::: zone-end
 
 ## Handle bulk membership changes for graph
 
@@ -352,11 +575,67 @@ When an app receives a *member removed* notification for an indirect membership 
 GET /teams/{team-id}/channels/{channel-id}/doesUserHaveAccess(userId='@userid',tenantId='@TenantID',userPrincipalName='@UserPrincipalName')
 ```
 
+The following examples use the same user and tenant ID inputs and beta Graph client setup described in [Manage indirect membership across channels](#manage-indirect-membership-across-channels). The beta API isn't supported for production use.
+
+::: zone pivot="teams-sdk-typescript"
+
+```typescript
+const access = await graphClient
+  .api(`/teams/${encodeURIComponent(teamId)}/channels/${encodeURIComponent(channelId)}/doesUserHaveAccess(userId='${encodeURIComponent(userId)}',tenantId='${encodeURIComponent(userTenantId)}')`)
+  .version('beta')
+  .get();
+```
+
+::: zone-end
+
+::: zone pivot="teams-sdk-python"
+
+```python
+from urllib.parse import quote
+
+access_url = (
+    "https://graph.microsoft.com/beta"
+    f"/teams/{quote(team_id, safe='')}/channels/{quote(channel_id, safe='')}"
+    f"/doesUserHaveAccess(userId='{quote(user_id, safe='')}',"
+    f"tenantId='{quote(user_tenant_id, safe='')}')"
+)
+access_request = (
+    beta_graph_client.teams.by_team_id(team_id)
+    .channels.by_channel_id(channel_id)
+    .does_user_have_accessuser_id_user_id_tenant_id_tenant_id_user_principal_name_user_principal_name
+)
+access = await access_request.with_url(access_url).get()
+```
+
+::: zone-end
+
 When an app receives a *member added* notification for an indirect membership update, see the [allMembers](/graph/api/channel-list-allmembers?view=graph-rest-1.0&tabs=http&preserve-view=true ) API to refresh the list of all members.
 
 ```HTTP
 GET /teams/{team-id}/channels/{channel-id}/allMembers
 ```
+
+::: zone pivot="teams-sdk-typescript"
+
+```typescript
+const members = await graphClient
+  .api(`/teams/${encodeURIComponent(teamId)}/channels/${encodeURIComponent(channelId)}/allMembers`)
+  .get();
+```
+
+::: zone-end
+
+::: zone pivot="teams-sdk-python"
+
+```python
+members = await (
+    graph_client.teams.by_team_id(team_id)
+    .channels.by_channel_id(channel_id)
+    .all_members.get()
+)
+```
+
+::: zone-end
 
 ### Classify members as in-tenant or out-tenant
 
@@ -367,6 +646,28 @@ You can classify members as in-tenant or out-tenant by comparing the `TenantId` 
     ```HTTP
     GET /teams/{host-team-group-id}/channels/{channel-id}/allMembers
     ```
+
+    ::: zone pivot="teams-sdk-typescript"
+
+    ```typescript
+    const members = await graphClient
+      .api(`/teams/${encodeURIComponent(teamId)}/channels/${encodeURIComponent(channelId)}/allMembers`)
+      .get();
+    ```
+
+    ::: zone-end
+
+    ::: zone pivot="teams-sdk-python"
+
+    ```python
+    members = await (
+        graph_client.teams.by_team_id(team_id)
+        .channels.by_channel_id(channel_id)
+        .all_members.get()
+    )
+    ```
+
+    ::: zone-end
 
 1. Call `microsoftTeams.app.getContext()` in your tab from the Teams JavaScript client library. The getContext() call returns context of the shared channel, which contains the details such as `displayName`, `membershipType`, `ownerGroupId`, and `ownerTenantId`.
 
@@ -381,7 +682,7 @@ When a user installs an agent or app in a team, its channel-related [RSC permiss
 
 ## Verify agent installation in a channel
 
-When a shared channel is added to another team, the Agents SDK receives a `conversationUpdate` activity through the `OnConversationUpdateActivityAsync` method, only if the agent is installed in the team. There’s no dedicated API to check if your app is part of a channel. Agents can detect when your app is added to a channel indirectly.
+When a shared channel is added to another team, Teams SDK receives a `conversationUpdate` activity only if the agent is installed in the team. There’s no dedicated API to check if your app is part of a channel. Agents can detect when your app is added to a channel indirectly.
 
 Use this `channelMemberAdded` event to trigger app-specific logic such as:
 
@@ -390,71 +691,210 @@ Use this `channelMemberAdded` event to trigger app-specific logic such as:
 * Configuring tabs
 * Starting scheduled jobs
 
+For agent scenarios, use Teams SDK. The following examples check whether the added member is the agent before running installation-specific logic. For app setup and authentication configuration, see [Teams SDK code basics](concepts/sdk-code-basics.md).
+
+For client-side Teams app experiences, use the [Teams JavaScript client library (TeamsJS)](tabs/how-to/using-teams-client-library.md) to access team and channel context. For more information about accessing context in private and shared channels, see [Get context for your tab](tabs/how-to/access-teams-context.md).
+
+::: zone pivot="teams-sdk-csharp"
+
+Register `teams.OnChannelMemberAdded` to handle the `channelMemberAdded` event. To also handle channel sharing changes, register the following handlers on the `teams` instance from the earlier example before `app.Run()`. Add `using System.Text.Json;` at the top of your file.
+
 ```csharp
-        protected override async Task OnConversationUpdateActivityAsync(
-            ITurnContext<IConversationUpdateActivity> turnContext,
-            CancellationToken cancellationToken)
-        {
-            var tcd = turnContext.Activity.GetChannelData<TeamsChannelData>();
-            var eventType = tcd?.EventType?.ToLowerInvariant();
+teams.OnChannelMemberAdded(async (context, cancellationToken) =>
+{
+    var agentId = context.Activity.Recipient?.Id;
+    if (agentId is null || context.Activity.MembersAdded is not { } membersAdded)
+    {
+        return;
+    }
 
-            var extended = turnContext.Activity.GetChannelData<SharedChannelChannelData>();
+    if (!membersAdded.Any(member => member.Id == agentId))
+    {
+        return;
+    }
 
-            var raw = turnContext.Activity.ChannelData as JObject
-                      ?? (turnContext.Activity.ChannelData != null
-                          ? JObject.FromObject(turnContext.Activity.ChannelData)
-                          : new JObject());
+    var channelData = context.Activity.ChannelData;
+    app.Logger.LogInformation(
+        "Agent added to channel: channelId={ChannelId}, hostTeam={HostTeamId}, tenantId={TenantId}",
+        channelData?.Channel?.Id, channelData?.Team?.Id, context.Activity.TenantId);
 
-            _logger.LogInformation("ConversationUpdate eventType={EventType}, channelId={ChannelId}, teamId={TeamId}",
-                eventType, tcd?.Channel?.Id, tcd?.Team?.Id);
+    // Add app-specific logic here, such as fetching the roster or starting scheduled jobs.
+    await context.SendAsync("Thanks for adding me to this channel!", cancellationToken);
+});
 
-            switch (eventType)
-            {
-                case "channelshared":
-                {
-                    var hostTeam = extended?.Team; 
-                    var sharedWith = extended?.SharedWithTeams ?? new List<TeamInfoEx>();
+teams.OnChannelShared(async (context, cancellationToken) =>
+{
+    var channelData = context.Activity.ChannelData;
+    var sharedWith = channelData.Properties.Get<JsonElement[]>("sharedWithTeams")
+        ?? throw new InvalidOperationException("Channel shared event is missing sharedWithTeams.");
 
-                    _logger.LogInformation("ChannelShared: hostTeam={HostTeamId}, sharedWithCount={Count}",
-                        hostTeam?.Id, sharedWith.Count);
+    app.Logger.LogInformation(
+        "ChannelShared: channelId={ChannelId}, hostTeam={HostTeamId}, sharedWithCount={Count}",
+        channelData.Channel?.Id, channelData.Team?.Id, sharedWith.Length);
 
-                    foreach (var team in sharedWith)
-                    {
-                        _logger.LogInformation("SharedWithTeam: id={Id}, name={Name}, aadGroupId={AadGroupId}, tenantId={TenantId}",
-                            team.Id, team.Name, team.AadGroupId, team.TenantId);
-                    }
+    foreach (var team in sharedWith)
+    {
+        app.Logger.LogInformation("SharedWithTeam: {Team}", team);
+    }
 
-                    await turnContext.SendActivityAsync(
-                        MessageFactory.Text($" Channel shared with {sharedWith.Count} team(s)."),
-                        cancellationToken);
-                    break;
-                }
+    await context.SendAsync(
+        $"Channel shared with {sharedWith.Length} team(s).",
+        cancellationToken);
+});
 
-                case "channelunshared":
-                {
-                    var unsharedFrom = extended?.UnsharedFromTeams ?? new List<TeamInfoEx>();
+teams.OnChannelUnshared(async (context, cancellationToken) =>
+{
+    var channelData = context.Activity.ChannelData;
+    var unsharedFrom = channelData.Properties.Get<JsonElement[]>("unsharedFromTeams")
+        ?? throw new InvalidOperationException("Channel unshared event is missing unsharedFromTeams.");
 
-                    _logger.LogInformation("ChannelUnshared: unsharedFromCount={Count}", unsharedFrom.Count);
+    app.Logger.LogInformation(
+        "ChannelUnshared: channelId={ChannelId}, hostTeam={HostTeamId}, unsharedFromCount={Count}",
+        channelData.Channel?.Id, channelData.Team?.Id, unsharedFrom.Length);
 
-                    foreach (var team in unsharedFrom)
-                    {
-                        _logger.LogInformation("UnsharedFromTeam: id={Id}, name={Name}, aadGroupId={AadGroupId}, tenantId={TenantId}",
-                            team.Id, team.Name, team.AadGroupId, team.TenantId);
-                    }
+    foreach (var team in unsharedFrom)
+    {
+        app.Logger.LogInformation("UnsharedFromTeam: {Team}", team);
+    }
 
-                    await turnContext.SendActivityAsync(
-                        MessageFactory.Text($" Channel unshared from {unsharedFrom.Count} team(s)."),
-                        cancellationToken);
-                    break;
-                }
-
-                default:
-                    break;
-            }
-
-            await base.OnConversationUpdateActivityAsync(turnContext, cancellationToken);
-        }
+    await context.SendAsync(
+        $"Channel unshared from {unsharedFrom.Length} team(s).",
+        cancellationToken);
+});
 ```
+
+Teams SDK routes channel sharing events to `OnChannelShared` and `OnChannelUnshared`. The affected teams are available in the channel data extension properties `sharedWithTeams` and `unsharedFromTeams`, respectively. Use `ChannelData.Properties.Get<T>()` to deserialize these arrays without custom Bot Builder models.
+
+::: zone-end
+
+::: zone pivot="teams-sdk-typescript"
+
+Register these handlers on the same `app` instance used for membership events, before starting the app.
+
+```typescript
+app.on('channelMemberAdded', async ({ activity, send }) => {
+  const agentId = activity.recipient?.id;
+  if (!agentId || !activity.membersAdded?.some(member => member.id === agentId)) {
+    return;
+  }
+
+  const channelData = activity.channelData;
+  console.log('Agent added to channel:', {
+    channelId: channelData.channel?.id,
+    hostTeamId: channelData.team?.id,
+    tenantId: channelData.tenant?.id,
+  });
+
+  await send('Thanks for adding me to this channel!');
+});
+
+app.on('channelShared', async ({ activity, send }) => {
+  const channelData = activity.channelData;
+  const sharedWith = channelData.sharedWithTeams;
+  if (!Array.isArray(sharedWith)) {
+    throw new Error('Channel shared event is missing sharedWithTeams.');
+  }
+
+  console.log('ChannelShared:', {
+    channelId: channelData.channel?.id,
+    hostTeamId: channelData.team?.id,
+    tenantId: channelData.tenant?.id,
+    sharedWithCount: sharedWith.length,
+  });
+  for (const team of sharedWith) {
+    console.log('SharedWithTeam:', team);
+  }
+
+  await send(`Channel shared with ${sharedWith.length} team(s).`);
+});
+
+app.on('channelUnshared', async ({ activity, send }) => {
+  const channelData = activity.channelData;
+  const unsharedFrom = channelData.unsharedFromTeams;
+  if (!Array.isArray(unsharedFrom)) {
+    throw new Error('Channel unshared event is missing unsharedFromTeams.');
+  }
+
+  console.log('ChannelUnshared:', {
+    channelId: channelData.channel?.id,
+    hostTeamId: channelData.team?.id,
+    tenantId: channelData.tenant?.id,
+    unsharedFromCount: unsharedFrom.length,
+  });
+  for (const team of unsharedFrom) {
+    console.log('UnsharedFromTeam:', team);
+  }
+
+  await send(`Channel unshared from ${unsharedFrom.length} team(s).`);
+});
+```
+
+The `channelShared` and `channelUnshared` handlers read the affected teams from `activity.channelData.sharedWithTeams` and `activity.channelData.unsharedFromTeams`, respectively.
+
+::: zone-end
+
+::: zone pivot="teams-sdk-python"
+
+Use `@app.on_conversation_update` and inspect `channel_data.event_type`. Register the following handler on the same `app` instance, after the earlier membership handler and before starting the app.
+
+The [ConversationChannelData model](/python/api/microsoft-teams-api/microsoft_teams.api.conversationchanneldata) permits extra fields. Read the sharing-event arrays from its `model_extra` dictionary using their original JSON names, `sharedWithTeams` and `unsharedFromTeams`.
+
+```python
+import logging
+
+logger = logging.getLogger(__name__)
+
+
+@app.on_conversation_update
+async def on_channel_conversation_update(
+    context: ActivityContext[ConversationUpdateActivity],
+):
+    activity = context.activity
+    channel_data = activity.channel_data
+    if channel_data is None:
+        return
+
+    event_type = channel_data.event_type
+    if event_type == "channelMemberAdded":
+        agent_id = activity.recipient.id if activity.recipient else None
+        if not agent_id or not any(
+            member.id == agent_id for member in (activity.members_added or [])
+        ):
+            return
+
+        logger.info(
+            "Agent added to channel: channelId=%s, hostTeam=%s, tenantId=%s",
+            channel_data.channel.id if channel_data.channel else None,
+            channel_data.team.id if channel_data.team else None,
+            channel_data.tenant.id if channel_data.tenant else None,
+        )
+        await context.send("Thanks for adding me to this channel!")
+    elif event_type in ("channelShared", "channelUnshared"):
+        property_name = (
+            "sharedWithTeams" if event_type == "channelShared" else "unsharedFromTeams"
+        )
+        affected_teams = (channel_data.model_extra or {}).get(property_name)
+        if not isinstance(affected_teams, list):
+            raise ValueError(f"{event_type} event is missing a valid {property_name} array.")
+
+        logger.info(
+            "%s: channelId=%s, hostTeam=%s, tenantId=%s, affectedTeamCount=%s",
+            event_type,
+            channel_data.channel.id if channel_data.channel else None,
+            channel_data.team.id if channel_data.team else None,
+            channel_data.tenant.id if channel_data.tenant else None,
+            len(affected_teams),
+        )
+        for team in affected_teams:
+            logger.info("Affected team: %s", team)
+
+        action = "shared with" if event_type == "channelShared" else "unshared from"
+        await context.send(f"Channel {action} {len(affected_teams)} team(s).")
+```
+
+::: zone-end
+
+Use the host team, channel, and tenant identifiers from the same channel data payload to scope your app-specific logic.
 
 ## Authenticate external users to access app content in SharePoint
 
@@ -465,9 +905,9 @@ Complete this step when your app stores content in the SharePoint site of the te
 1. Save host tenant ID of shared channel where tab is configured.
 1. Retrieve the host tenant ID by using `channel.ownerTenantId` in TeamsJS v2 or `hostTenantId` from the `getContext` call in TeamsJS v1.
 
-### [Agents](#tab/bots1)
+### [Agents](#tab/agents1)
 
-To retrieve the host tenant ID for any event or action payload received by an agent, use `turnContext.activity.conversation.tenantId`.
+To retrieve the host tenant ID for an event or action payload received by an agent using Teams SDK for C#, use `context.Activity.TenantId`. This property reads the tenant ID from the conversation or, if absent, from the channel data.
 
 ---
 
@@ -484,6 +924,28 @@ To accurately retrieve all guest users in a channel, use the following `allMembe
 ```HTTP
 GET /teams/{team-id}/channels/{channel-id}/allMembers
 ```
+
+::: zone pivot="teams-sdk-typescript"
+
+```typescript
+const members = await graphClient
+  .api(`/teams/${encodeURIComponent(teamId)}/channels/${encodeURIComponent(channelId)}/allMembers`)
+  .get();
+```
+
+::: zone-end
+
+::: zone pivot="teams-sdk-python"
+
+```python
+members = await (
+    graph_client.teams.by_team_id(team_id)
+    .channels.by_channel_id(channel_id)
+    .all_members.get()
+)
+```
+
+::: zone-end
 
 This API works across standard and other channels and is recommended for reliably identifying guest members.
 
@@ -503,6 +965,28 @@ To access a channel’s SharePoint files root, use the following API:
 ```HTTP
 GET /teams/{teamId}/channels/{channelId}/filesFolder
 ```
+
+::: zone pivot="teams-sdk-typescript"
+
+```typescript
+const filesFolder = await graphClient
+  .api(`/teams/${encodeURIComponent(teamId)}/channels/${encodeURIComponent(channelId)}/filesFolder`)
+  .get();
+```
+
+::: zone-end
+
+::: zone pivot="teams-sdk-python"
+
+```python
+files_folder = await (
+    graph_client.teams.by_team_id(team_id)
+    .channels.by_channel_id(channel_id)
+    .files_folder.get()
+)
+```
+
+::: zone-end
 
 This API returns a DriveItem object for that channel's files root. For more information, see [channel files](/graph/api/channel-get-filesfolder?view=graph-rest-1.0&tabs=http&preserve-view=true).
 
@@ -547,6 +1031,44 @@ To grant access to specific users or groups, use the following API:
 POST /drives/{driveId}/items/{itemId}/invite
 ```
 
+The following examples grant read access, require sign-in, and send an invitation. Set `driveId` and `itemId` (Python: `drive_id` and `item_id`) from the channel's files-folder response, and set `recipientEmail` (Python: `recipient_email`) to the intended recipient's email address. For supported permissions and request parameters, see [driveItem: invite](/graph/api/driveitem-invite).
+
+::: zone pivot="teams-sdk-typescript"
+
+```typescript
+const invitation = await graphClient
+  .api(`/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(itemId)}/invite`)
+  .post({
+    recipients: [{ email: recipientEmail }],
+    requireSignIn: true,
+    sendInvitation: true,
+    roles: ['read'],
+  });
+```
+
+::: zone-end
+
+::: zone pivot="teams-sdk-python"
+
+```python
+from msgraph.generated.drives.item.items.item.invite.invite_post_request_body import InvitePostRequestBody
+from msgraph.generated.models.drive_recipient import DriveRecipient
+
+request_body = InvitePostRequestBody(
+    recipients=[DriveRecipient(email=recipient_email)],
+    require_sign_in=True,
+    send_invitation=True,
+    roles=["read"],
+)
+invitation = await (
+    graph_client.drives.by_drive_id(drive_id)
+    .items.by_drive_item_id(item_id)
+    .invite.post(request_body)
+)
+```
+
+::: zone-end
+
 ---
 
 ### Authenticate external users in tabs or task modules
@@ -565,7 +1087,7 @@ Before publishing updates, ensure your app works correctly across all channel ty
 
 ### Standard channel
 
-Confirm that the existing functionality remains intact after your changes. Ensure tabs, bots, and messaging extensions continue to work as expected.
+Confirm that the existing functionality remains intact after your changes. Ensure tabs, agents, and messaging extensions continue to work as expected.
 
 ### Shared channel
   
@@ -692,7 +1214,6 @@ The message change notification failure happens when the tenant's sharing policy
 
 | Sample Name                   | Description                                                                                                                                                                                                 | .NET | Node.js | Python |
 |------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------|---------|--------|
-| Agent Shared Channel Events | This sample app displays the Teams agent transitive member add and remove events in shared channels. | [View](https://github.com/OfficeDev/Microsoft-Teams-Samples/tree/main/samples/TeamsSDK/Archived/bot-shared-channel-events/csharp) | NA   | NA     |
 | Membership Change Notification | The sample application demonstrates how to send notifications for shared channel events in Teams. Scenarios include users being added, removed, or membership being updated and when channel is shared or unshared with a team. |[View](https://github.com/OfficeDev/Microsoft-Teams-Samples/tree/main/samples/TeamsJS/graph-membership-change-notification/csharp) |  [View](https://github.com/OfficeDev/Microsoft-Teams-Samples/tree/main/samples/TeamsJS/graph-membership-change-notification/nodejs) | [View](https://github.com/OfficeDev/Microsoft-Teams-Samples/tree/main/samples/TeamsJS/graph-membership-change-notification/python)   |
 
 ## See also
