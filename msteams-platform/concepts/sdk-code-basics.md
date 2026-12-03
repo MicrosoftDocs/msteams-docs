@@ -159,7 +159,7 @@ You can also match specific messages with a regular expression — `teams.OnMess
 ```python
 @app.on_message
 async def handle_message(ctx: ActivityContext[MessageActivity]):
-    await ctx.reply(TypingActivityInput())
+    await ctx.send(TypingActivityInput())
 
     if "reply" in ctx.activity.text.lower():
         await ctx.reply("Hello! How can I assist you today?")

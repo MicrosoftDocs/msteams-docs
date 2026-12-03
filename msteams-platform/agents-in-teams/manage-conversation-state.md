@@ -49,7 +49,7 @@ app.on('message', async (ctx) => {
   }
 
   const name = ctx.state.user?.get<string>('name') ?? 'there';
-  await ctx.reply(`Hello, ${name}. Message #${count}.`);
+  await ctx.send(`Hello, ${name}. Message #${count}.`);
 });
 ```
 
