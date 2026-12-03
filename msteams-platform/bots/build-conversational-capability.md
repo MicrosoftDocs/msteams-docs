@@ -559,6 +559,62 @@ HTTP Request: {Service URL of your agent}/v3/conversations/{conversationId}/acti
 
 Messages sent between users and agents include internal channel data within the message. This data allows the agent to communicate properly on that channel. The Teams SDK allows you to modify the message structure.
 
+### Send a typing indicator
+
+Send a typing indicator to let the user know that your agent is preparing a response, such as when it calls an external service. A typing indicator is an activity with its `type` set to `typing`, rather than a text message.
+
+Send the indicator before starting the operation, then send the response when it's ready.
+
+::: zone pivot="teams-sdk-csharp"
+
+The following example uses C# SDK v2.1:
+
+```csharp
+teams.OnMessage(async (context, cancellationToken) =>
+{
+    await context.TypingAsync(cancellationToken);
+    // Perform your asynchronous operation here.
+    await context.SendAsync("Your request is complete.", cancellationToken);
+});
+```
+
+::: zone-end
+
+::: zone pivot="teams-sdk-typescript"
+
+```typescript
+app.on('message', async ({ send }) => {
+  await send({ type: 'typing' });
+  // Perform your asynchronous operation here.
+  await send('Your request is complete.');
+});
+```
+
+::: zone-end
+
+::: zone pivot="teams-sdk-python"
+
+```python
+from microsoft_teams.api import MessageActivity, TypingActivityInput
+from microsoft_teams.apps import ActivityContext
+
+@app.on_message
+async def handle_message(ctx: ActivityContext[MessageActivity]):
+    await ctx.send(TypingActivityInput())
+    # Perform your asynchronous operation here.
+    await ctx.send("Your request is complete.")
+```
+
+::: zone-end
+
+The following JSON shows a typing indicator activity:
+
+```json
+{
+  "type": "typing"
+}
+```
+
 ### Receive undelete message activity
 
 When you undelete a message, the agent gets a notification of the undelete message activity.
