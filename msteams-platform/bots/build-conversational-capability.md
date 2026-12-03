@@ -5,7 +5,7 @@ ms.topic: article
 ms.localizationpriority: medium
 ms.author: nickwalk
 ms.reviewer: nickwalk
-ms.date: 09/28/2026
+ms.date: 11/27/2026
 zone_pivot_groups: teams-sdk-languages
 ---
 
@@ -230,7 +230,7 @@ The **Read receipts** setting in Teams allow the sender of a chat message to be 
 
 To receive read receipts events for your agent, ensure the following:
 
-- Add the [RSC](~/graph-api/rsc/resource-specific-consent.md#rsc-permissions-for-a-chat-or-meeting) `ChatMessageReadReceipt.Read.Chat` permission in the [app manifest](/microsoft-365/extensibility/schema/root-authorization-permissions-resource-specific), as follows:
+- Add the [RSC](~/graph-api/rsc/resource-specific-consent.md#rsc-permissions-for-chats-and-meetings) `ChatMessageReadReceipt.Read.Chat` permission in the [app manifest](/microsoft-365/extensibility/schema/root-authorization-permissions-resource-specific), as follows:
 
   # [App manifest v1.12 or later](#tab/app-manifest-v112-or-later)
 
@@ -558,6 +558,71 @@ HTTP Request: {Service URL of your agent}/v3/conversations/{conversationId}/acti
 > - Messages sent can be localized to provide personalization. For more information, see [localize your app](../concepts/build-and-test/apps-localization.md).
 
 Messages sent between users and agents include internal channel data within the message. This data allows the agent to communicate properly on that channel. The Teams SDK allows you to modify the message structure.
+
+### Send a typing indicator
+
+Users expect a timely response to their messages. If your agent takes time to call an external service or execute a query without acknowledging the message, users might send the request again or assume the agent isn't working.
+
+Send a typing indicator to let the user know that your agent received the message and is preparing a response. A typing indicator is an activity with its `type` set to `typing`, rather than a text message. Send the indicator before starting the operation, then send the response when it's ready.
+
+The following examples use a three-second delay to simulate processing and make the typing indicator visible. In your agent, replace the delay with the asynchronous operation that prepares the response.
+
+::: zone pivot="teams-sdk-csharp"
+
+The following example uses C# SDK v2.1:
+
+```csharp
+teams.OnMessage(async (context, cancellationToken) =>
+{
+    await context.TypingAsync(cancellationToken);
+    // Example delay only. Replace with your asynchronous operation.
+    await Task.Delay(3000, cancellationToken);
+    await context.SendAsync("Your request is complete.", cancellationToken);
+});
+```
+
+::: zone-end
+
+::: zone pivot="teams-sdk-typescript"
+
+```typescript
+app.on('message', async ({ send }) => {
+  await send({ type: 'typing' });
+  // Example delay only. Replace with your asynchronous operation.
+  await new Promise((resolve) => setTimeout(resolve, 3000));
+  await send('Your request is complete.');
+});
+```
+
+::: zone-end
+
+::: zone pivot="teams-sdk-python"
+
+```python
+import asyncio
+
+from microsoft_teams.api import MessageActivity, TypingActivityInput
+from microsoft_teams.apps import ActivityContext
+
+@app.on_message
+async def handle_message(ctx: ActivityContext[MessageActivity]):
+    await ctx.send(TypingActivityInput())
+    # Example delay only. Replace with your asynchronous operation.
+    await asyncio.sleep(3)
+    await ctx.send("Your request is complete.")
+```
+
+::: zone-end
+
+The following JSON shows a typing indicator activity:
+
+```json
+{
+  "type": "typing"
+}
+```
+
+To show more detailed progress, such as the steps your agent is working on and their status, see [Plans and steps for Teams agents](../agents-in-teams/integrate-ai/agent-plans.md).
 
 ### Receive undelete message activity
 
@@ -1355,16 +1420,18 @@ The `channelData` object isn't included in messages in personal conversations, a
 
 A typical `channelData` object in an activity sent to your agent contains the following information:
 
-- `eventType`: Teams event type passed only in cases of [channel modification events](~/bots/how-to/conversations/subscribe-to-conversation-events.md).
+- `eventType`: Teams event type passed only in cases of channel modification events.
 - `tenant.id`: Microsoft Entra tenant ID passed in all contexts.
 - `team`: Passed only in channel contexts, not in personal chat.
   - `id`: GUID for the channel.
-  - `name`: Name of the team passed only in cases of [team rename events](how-to/conversations/subscribe-to-conversation-events.md#team-renamed).
+  - `name`: Name of the team passed only in cases of team rename events.
 - `channel`: Passed only in channel contexts, when the agent is mentioned or for events in channels in teams, where the agent is added.
   - `id`: GUID for the channel.
-  - `name`: Channel name passed only in cases of [channel modification events](~/bots/how-to/conversations/subscribe-to-conversation-events.md).
+  - `name`: Channel name passed only in cases of channel modification events.
 - `channelData.teamsTeamId`: Deprecated. This property is only included for backward compatibility.
 - `channelData.teamsChannelId`: Deprecated. This property is only included for backward compatibility.
+- `convertedFromConversation.id`: In membership update and installation scenarios, avoid sending welcome messages if this property is present.
+- `settings.backgroundInstall`: When `true` in an installation activity, indicates that Teams installed the agent automatically.
 - `app`: Available in one-on-one (personal-app) conversations. Contains the app ID and the installed manifest version of the app associated with the activity. In some scenarios, `channelData.app` may not be provided, such as when the agent isn't installed for the user or when multiple apps map to a single bot ID. Your agent must handle the case where this field is absent.
   - `id`: The app ID.
   - `version`: The manifest version of the installed app.
@@ -1398,7 +1465,7 @@ Ensure to handle these errors appropriately in your Teams app. The following tab
 | 400 | **Code**: `Bad Argument` <br/> **Message**: *scenario specific | Invalid request payload provided by the agent. See error message for specific details. | No | Reevaluate request payload for errors. Check returned error message for details. |
 | 401 | **Code**: `BotNotRegistered` <br/> **Message**: No registration found for this agent. | The registration for this agent wasn't found. | No | Verify the agent ID and password. Ensure the bot ID (Microsoft Entra ID) is registered in the Teams Developer Portal or via Azure bot channel registration in Azure with 'Teams' channel enabled. |
 | 403 | **Code**: `BotDisabledByAdmin` <br/> **Message**: The tenant admin disabled this agent | Admin blocked interactions between user and the agent app. Admin needs to allow the app for the user inside of app policies. For more information, see [app policies](/microsoftteams/app-policies). | No | Stop posting to conversation until interaction with agent is explicitly initiated by a user in the conversation indicating that the agent is no longer blocked. |
-| 403 | **Code**: `BotNotInConversationRoster` <br/> **Message**: The agent isn't part of the conversation roster. | The agent isn't part of the conversation. App needs to be reinstalled in conversation. | No | Before attempting to send another conversation request, wait for an [`installationUpdate`](~/bots/how-to/conversations/subscribe-to-conversation-events.md#install-update-event) event, which indicates that the agent is added again. |
+| 403 | **Code**: `BotNotInConversationRoster` <br/> **Message**: The agent isn't part of the conversation roster. | The agent isn't part of the conversation. App needs to be reinstalled in conversation. | No | Before attempting to send another conversation request, wait for an [`installationUpdate`](agent-activity-handler-reference.md#install-update-event) event, which indicates that the agent is added again. |
 | 403 | **Code**: `ConversationBlockedByUser` <br/> **Message**: User blocked the conversation with the agent. | User blocked the agent in personal chat or a channel through moderation settings. | No | Delete the conversation from cache. Stop attempting to post to conversations until interaction with agent is explicitly initiated by a user in the conversation, indicating that the agent is no longer blocked. |
 | 403 | **Code**: `ForbiddenOperationException` <br/> **Message**: Agent isn't installed in user's personal scope | Proactive message is sent by an agent, which isn't installed in a personal scope. | No | Before attempting to send another conversation request, install the app in personal scope. |
 | 403 | **Code**: `InvalidBotApiHost` <br/> **Message**: Invalid agent api host. For GCC tenants, call `https://smba.infra.gcc.teams.microsoft.com`. | The agent called the public API endpoint for a conversation that belongs to a GCC tenant. | No | Update the service URL for the conversation to `https://smba.infra.gcc.teams.microsoft.com` and retry the request. |
@@ -1485,4 +1552,4 @@ If you want your agent to receive all messages, then you don't need to filter th
 
 ## See also
 
-- [Conversation events in your Teams agent](how-to/conversations/subscribe-to-conversation-events.md)
+- [Conversation events in your Teams agent](agent-activity-handler-reference.md)

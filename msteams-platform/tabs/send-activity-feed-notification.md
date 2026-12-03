@@ -5,7 +5,7 @@ author: vikasalmal
 ms.localizationpriority: medium
 ms.topic: article
 ms.owner: vishachadha
-ms.date: 02/27/2026
+ms.date: 11/19/2026
 ---
 
 # Send activity feed notifications to users in Microsoft Teams
@@ -39,7 +39,7 @@ The components include:
 |Counter|Description|
 |----------|-----------|
 |1|**Avatar**: Shows who initiated the activity.|
-|2|**Activity type or app icon**: The activity type or app icon depicts the type of activity. For app notifications, the line icon gets replaced with an app icon. |
+|2|**Activity type or app icon**: The activity type or app icon depicts the type of activity. For app notifications, the line icon gets replaced with an app icon.|
 |3|**Title: Actor + reason**: *Actor*: Name of the user or app that initiated the activity. *Reason*: Describes the activity.|
 |4|**Timestamp**: Shows when the activity happened.|
 |5|**Text preview**: Shows a truncated line from the start of the notification.|
@@ -175,7 +175,7 @@ This section describes the updates that need to be added to the app manifest. En
 |Parameter|Type|Description|
 |:---|:---|:---|
 |type|string|The type of the RSC permission.|
-|name|string|The name of the RSC permission. For more information, see [supported RSC permissions.](../graph-api/rsc/resource-specific-consent.md#supported-rsc-permissions) |
+|name|string|The name of the RSC permission. For more information, see [Resource-specific consent for Teams agents and apps](../graph-api/rsc/resource-specific-consent.md).|
 
 ### Install the Teams app
 
@@ -211,9 +211,7 @@ You can use Activity feed notification in the following scenarios:
 
 ## Customize the notifications
 
-Teams users can customize the notifications they see in their feed or as a banner. Notifications generated through activity feed APIs can also be customized. Users can choose how they're notified via settings in Teams. Teams apps appear in the list for the user to choose from, as shown in the following screenshot:
-
-:::image type="content" source="../assets/images/activity-feed/notification-settings.png" alt-text="Screenshot shows the Notifications settings in Teams, with the Custom option highlighted.":::
+Teams users can customize how they receive activity feed notifications. Notifications generated through the activity feed APIs can appear in the activity feed or as banners, based on the user's notification settings. Users can manage these settings in Teams.
 
 Users can select **Edit** next to an app and customize the notifications. The app manifest displays the `description` field.
 

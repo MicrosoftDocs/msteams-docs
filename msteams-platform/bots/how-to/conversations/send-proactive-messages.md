@@ -5,7 +5,7 @@ ms.topic: article
 ms.owner: nickwalk
 ms.author: nickwalk
 ms.localizationpriority: high
-ms.date: 06/30/2026
+ms.date: 11/27/2026
 ---
 
 # Proactive messages
@@ -37,7 +37,7 @@ The code snippets in the [samples](#samples) section are to create a one-on-one 
 
 You can create a new conversation with a user or a conversation thread in a channel and you must have the correct ID. You can receive or retrieve this ID using any of the following ways:
 
-- When your app is installed in a particular context, you receive an [`onMembersAdded` activity](~/bots/how-to/conversations/subscribe-to-conversation-events.md).
+- When your app is installed in a particular context, you receive an [`onMembersAdded` activity](~/bots/agent-activity-handler-reference.md).
 - When a new user is added to a context where your app is installed, you receive an `onMembersAdded` activity.
 - Every event that the agent receives contains the required information, which you can get from the agent context (activity context).
 - You can retrieve the [list of channels](~/bots/how-to/get-teams-context.md) in a team where your app is installed.
@@ -54,7 +54,7 @@ Regardless of how you get the information, store the `tenantId` and then store e
 Create the conversation, after you have the user or channel information.
 
 > [!NOTE]
-> Sending proactive messages using `aadObjectId` is supported only in personal scope.
+> In personal scope, you can address proactive messages using the user's Microsoft Entra ID object ID. Email addresses and User Principal Names (UPNs) can't be used to address proactive messages in any scope.
 
 ## Create the conversation
 
@@ -63,7 +63,7 @@ You can create the conversation if it doesn't exist or if you don't know the `co
 To create the conversation, you need a `aadObjectId` or `userId`, `tenantId`, and `serviceUrl`.
 
 > [!NOTE]
-> To create the conversation, pass the `aadObjetId` value in the `Id` parameter.
+> To create the conversation, pass the `aadObjectId` value in the `Id` parameter.
 
 For `serviceUrl`, use the value from an incoming activity triggering the flow or one of the global service URLs. If the `serviceUrl` isn't available from an incoming activity triggering the proactive scenario, use the following global URL endpoints:
 
@@ -93,12 +93,7 @@ After you get the appropriate address information, you can send your message.
 
 Now that you have the right address information, you can send your message. If you're using the SDK, you must use the `app.SendAsync()` method and the `conversationId` to make a direct API call. To send your message, set the `conversationParameters`. See the [samples](#samples) section or use one of the samples listed in the [code samples](#code-samples) section.
 
-To proactively send a message as a reply to a thread in a channel, use `app.ReplyAsync()` with both the conversation ID and the ID of the thread's root message.
-
-> [!NOTE]
-> Teams doesn't support sending proactive messages using email or User Principal Name (UPN).
-
-Now that you've sent the proactive message, you must follow these best practices while sending proactive messages for better information exchange between users and the agent.
+To continue an existing discussion in a channel or in a chat that supports threading, send a reply in that discussion’s thread. Otherwise, send a new top-level message. For detailed implementation guidance, see [Use threads in channels and one-on-one agent chats](agent-chat-threads.md).
 
 ### Understand who blocked, muted, or uninstalled an agent
 
@@ -127,19 +122,19 @@ Date: Tue, 29 Mar 2022 17:34:33 GMT
 
 ## Best practices for proactive messaging
 
-Sending proactive messages to the users is an effective way to communicate with your users. However, from the user's perspective, the message appears unprompted. If there's a welcome message, it marks their first interaction with your app. It's important to use this functionality and provide the complete information to the user to understand the purpose of this message.
+Sending proactive messages to the users is an effective way to communicate with your users. However, from the user's perspective, the message appears unprompted. A welcome message might be their first interaction with your app. It's important to explain why users are receiving the message.
 
 ### Welcome messages
 
-When proactive messaging is used to send a welcome message to a user, there's no context for why the user receives the message. Also, this is the first interaction of the user with your app. It's an opportunity to create a good first impression. A good user experience ensures better adoption of the app. Poor welcome messages can lead the users to block your app. Write a clear welcome message and iterate on the welcome message if it isn't having the desired effect.
+When proactive messaging is used to send a welcome message to a user, there's no context for why the user receives the message. If it's their first interaction with your app, it's an opportunity to create a good first impression. A good user experience ensures better adoption of the app. Poor welcome messages can lead the users to block your app. Write a clear welcome message and iterate on the welcome message if it isn't having the desired effect.
+
+An installation or membership event doesn't always represent a first interaction. Suppress welcome messages and repeated onboarding when `channelData.settings.backgroundInstall` is `true` in an `installationUpdate/add` activity, or when users are continuing an existing conversation with your agent.
 
 A good welcome message can include the following information:
 
-- Reason for the message - It must be clear to the user why they're receiving the message. If your agent was installed in a channel and you sent a welcome message to all users, then let them know what channel it was installed in and who installed it.
-
-- Your offer - Users must be able to identify what they can do with your app and what value can you bring to them.
-
-- Next steps - Users should understand the next steps. For example, invite users to try out a command or interact with your app.
+- Reason for the message: It must be clear to the user why they're receiving the message. If your agent was installed in a channel and you sent a welcome message to all users, then let them know what channel it was installed in and who installed it.
+- Your offer: Users must be able to identify what they can do with your app and what value you can bring to them.
+- Next steps: Users should understand the next steps. For example, invite users to try out a command or interact with your app.
 
 ### Notification messages
 
@@ -211,6 +206,8 @@ Ensure that you authenticate and have a [bearer token](/azure/bot-service/rest-a
 
 The following code shows how to send proactive messages using the Teams SDK (Teams AI Library):
 
+The installation handlers store the conversation ID but skip the welcome message and onboarding reminder when Teams installs the agent automatically. The .NET examples read `backgroundInstall` from the settings extension properties, and the Python example reads it from `model_extra`, because those SDK settings models don't declare a dedicated property.
+
 # [C# SDK v2.1](#tab/dotnet)
 
 ```csharp
@@ -218,6 +215,16 @@ The following code shows how to send proactive messages using the Teams SDK (Tea
 teams.OnInstall(async (context, cancellationToken) =>
 {
     context.Storage.Set(context.Activity.From.AadObjectId!, context.Activity.Conversation.Id);
+    if (context.Activity.ChannelData?.Settings?.Properties
+        .TryGetValue("backgroundInstall", out var backgroundInstall) == true
+        && backgroundInstall is System.Text.Json.JsonElement
+        {
+            ValueKind: System.Text.Json.JsonValueKind.True
+        })
+    {
+        return;
+    }
+
     await context.SendAsync("Hi! I am going to remind you to say something to me soon!", cancellationToken);
     notificationQueue.AddReminder(context.Activity.From.AadObjectId!, Notifications.SendProactive, 10_000);
 });
@@ -242,6 +249,16 @@ public static class Notifications
 teams.OnInstall(async (context, cancellationToken) =>
 {
     context.Storage.Set(context.Activity.From.AadObjectId!, context.Activity.Conversation.Id);
+    if (context.Activity.ChannelData?.Settings?.Properties
+        .TryGetValue("backgroundInstall", out var backgroundInstall) == true
+        && backgroundInstall is System.Text.Json.JsonElement
+        {
+            ValueKind: System.Text.Json.JsonValueKind.True
+        })
+    {
+        return;
+    }
+
     await context.Send("Hi! I am going to remind you to say something to me soon!", cancellationToken);
     notificationQueue.AddReminder(context.Activity.From.AadObjectId!, Notifications.SendProactive, 10_000);
 });
@@ -271,6 +288,10 @@ app.on("install.add", async ({ activity, send }) => {
     activity.from.aadObjectId!,
     activity.conversation.id,
   );
+  if (activity.channelData?.settings?.backgroundInstall === true) {
+    return;
+  }
+
   await send("Hi! I am going to remind you to say something to me soon!");
   notificationQueue.addReminder(
     activity.from.aadObjectId!,
@@ -300,6 +321,10 @@ storage = dict[str, str]()
 @app.on_install_add
 async def handle_install_add(ctx: ActivityContext[InstalledActivity]):
     storage[ctx.activity.from_.aad_object_id] = ctx.activity.conversation.id
+    settings = ctx.activity.channel_data.settings if ctx.activity.channel_data else None
+    if settings and (settings.model_extra or {}).get("backgroundInstall") is True:
+        return
+
     await ctx.send("Hi! I am going to remind you to say something to me soon!")
     notification_queue.add_reminder(ctx.activity.from_.aad_object_id, send_proactive_notification, 60000)
 

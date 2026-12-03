@@ -3,11 +3,40 @@ title: Configure App in Microsoft Entra ID
 description: Learn to configure your bot or message extension app with Microsoft Entra ID for enabling SSO, messaging endpoint, and OAuth connection.
 ms.topic: how-to
 ms.localizationpriority: high
-ms.date: 03/11/2025
+ms.date: 10/29/2026
 ---
 # Configure your app in Microsoft Entra ID
 
 Microsoft Entra ID provides app users access to your bot or message extension app. The app user who has signed in to Teams can be given access to your app.
+
+For baseline OAuth setup without Teams SSO, see [Configure OAuth authentication for a Teams bot](configure-oauth.md). This article adds the SSO-specific configuration: expose an API scope, authorize Teams clients, configure the token exchange URL, and update the app manifest.
+
+## Configure SSO with a separate authentication app
+
+If your bot identity and authentication app use different registrations, as in the [OAuth tutorial](add-authentication.md#create-the-identity-provider), configure SSO on the **authentication app**, not the bot's identity registration. Use this procedure instead of the shared-registration navigation in the tabs below. Keep the existing bot registration and messaging endpoint.
+
+1. Record the **Microsoft App ID** from your Azure Bot resource's **Settings** > **Configuration** page as `BOT_ID`.
+1. Open **Microsoft Entra ID** > **App registrations** > **All applications**. Select the separate authentication app by its **Application (client) ID**, and record that ID as `SSO_APP_ID`. Don't select **Manage** on the Azure Bot resource to open this app: that link opens the bot identity registration.
+1. In the authentication app, select **Manage** > **Manifest** and set `api.requestedAccessTokenVersion` to `2`. Save the change.
+1. Select **Manage** > **Expose an API**. For a standalone bot, set **Application ID URI** to `api://botid-{BOT_ID}`, replacing `{BOT_ID}` with the bot ID recorded in step 1. Save this URI as `SSO_APP_ID_URI`. The API belongs to the authentication app even though its URI includes the bot ID.
+1. On the same app, add and enable the `access_as_user` scope. Configure its consent settings for your intended users.
+1. Under **Authorized client applications**, add the following Teams clients and authorize the `access_as_user` scope for each:
+
+   | Teams client | Client ID |
+   | --- | --- |
+   | Desktop and mobile | `1fec8e78-bce4-4aaf-ab1b-5451cc387264` |
+   | Web | `5e3ce6c0-2b1f-4285-8d4b-75ee78787346` |
+
+1. In this authentication app, configure the **Web** redirect URI `https://token.botframework.com/.auth/web/redirect`, create a client secret if you don't already have one, and add the delegated Microsoft Graph permissions your bot needs. The tutorial uses `User.Read`. Obtain consent as required by your tenant.
+1. Return to the Azure Bot resource's **Settings** > **Configuration** and add or update its **Azure Active Directory v2** OAuth connection:
+
+   * Set **Client id**, **Client secret**, and **Tenant ID** from the authentication app, not the bot identity registration. For a multitenant authentication app, use `common` for **Tenant ID**.
+   * Set **Token Exchange URL** to `SSO_APP_ID_URI`, without the `/access_as_user` scope suffix.
+   * Set **Scopes** to the delegated permissions the bot needs, such as `User.Read`.
+
+1. Update the [app manifest](bot-sso-manifest.md): keep `bots[].botId` set to `BOT_ID`, set `webApplicationInfo.id` to `SSO_APP_ID`, and set `webApplicationInfo.resource` to `SSO_APP_ID_URI`. The resource URI must exactly match both **Application ID URI** on the authentication app and **Token Exchange URL** on the OAuth connection.
+
+Keep the bot runtime configured with the bot identity's credentials. The authentication app's credentials belong in the OAuth connection; creating that connection doesn't change the bot's identity.
 
 <a name='sso-configuration-in-azure-ad-portal'></a>
 
@@ -107,9 +136,6 @@ You've configured the messaging endpoint for your bot resource. Next, you must e
 
 <a name='configure-sso-for-azure-ad-app'></a>
 
-> [!div class="nextstepaction"]
-> [I ran into an issue](https://github.com/MicrosoftDocs/msteams-docs/issues/new?template=Doc-Feedback.yaml&title=%5BI+ran+into+an+issue%5D+To+configure+messaging+endpoint+for+your+bot+resource&&author=%40surbhigupta&pageUrl=https%3A%2F%2Flearn.microsoft.com%2Fen-us%2Fmicrosoftteams%2Fplatform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad%3Ftabs%3Dbotid%23to-configure-messaging-endpoint-for-your-bot-resource&contentSourceUrl=https%3A%2F%2Fgithub.com%2FMicrosoftDocs%2Fmsteams-docs%2Fblob%2Fmain%2Fmsteams-platform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad.md&documentVersionIndependentId=ac68d7e8-2a35-5208-8724-68bd2fdd79b6&platformId=cdaccc16-060c-8eb1-2cee-c1f6a26e285c&metadata=*%2BID%253A%2Be473e1f3-69f5-bcfa-bcab-54b098b59c80%2B%250A*%2BService%253A%2B%2A%2Amsteams%2A%2A)
-
 ## Configure SSO for Microsoft Entra app
 
 You must configure permissions and scopes, authorize client applications, update app manifest (previously called Teams app manifest), and create client secret for your Microsoft Entra app. These configurations help to invoke SSO for your bot app.
@@ -149,6 +175,9 @@ You need:
 * [To configure authorized client application](#to-configure-authorized-client-application): Create authorized client IDs for applications that you want to pre-authorize. It allows the app user to access the app scopes (permissions) you've configured, without requiring any further consent. Pre-authorize only those client applications you trust, as your app users won't have the opportunity to decline consent.
 
 #### To configure application ID URI
+
+> [!IMPORTANT]
+> The navigation below opens the bot's identity registration. If you use a separate authentication app, follow [Configure SSO with a separate authentication app](#configure-sso-with-a-separate-authentication-app) instead.
 
 1. Open the [Azure portal](https://ms.portal.azure.com/) on your web browser.
 
@@ -192,7 +221,7 @@ You need:
     >
     > * **Sensitive information**: The application ID URI is logged as part of the authentication process and must not contain sensitive information.
     >
-    > * **Standalone bot**: If you're building a standalone bot, enter the application ID URI as api://botid-{YourBotId}. Here, {YourBotId} is your Microsoft Entra application ID.
+    > * **Standalone bot**: If you're building a standalone bot, enter the application ID URI as `api://botid-{YourBotId}`. Here, `{YourBotId}` is the **Microsoft App ID** on your Azure Bot resource, not a separate authentication app's client ID.
     > * **Application ID URI for app with multiple capabilities**: If you're building an app with a bot, a messaging extension, and a tab, enter the application ID URI as `api://fully-qualified-domain-name.com/botid-{YourClientId}`, where `{YourClientId}` is your bot app ID.
     >
     > * **Format for domain name**: Use lowercase letters for domain name. Don't use upper case.
@@ -201,7 +230,7 @@ You need:
     >
     >   | If base resource name used is | URL will be... | Format is supported on... |
     >   | --- | --- | --- |
-    >   | *demoapplication* | `https://demoapplication.example.net` | All platforms.|
+    >   | *demoapplication* | `https://demoapplication.example.net` | All platforms. |
     >   | *DemoApplication* | `https://DemoApplication.example.net` | Desktop, web, and iOS only. It isn't supported in Android. |
     >
     >    Use the lowercase option *demoapplication* as base resource name.
@@ -219,9 +248,6 @@ You need:
 1. Note and save the application ID URI. You'll need it for updating the app manifest later.
 
 The application ID URI is configured. You can now define scope and permissions for your app.
-
-> [!div class="nextstepaction"]
-> [I ran into an issue](https://github.com/MicrosoftDocs/msteams-docs/issues/new?template=Doc-Feedback.yaml&title=%5BI+ran+into+an+issue%5D+To+configure+application+ID+URI&&author=%40surbhigupta&pageUrl=https%3A%2F%2Flearn.microsoft.com%2Fen-us%2Fmicrosoftteams%2Fplatform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad%3Ftabs%3Dbotid%23to-configure-application-id-uri&contentSourceUrl=https%3A%2F%2Fgithub.com%2FMicrosoftDocs%2Fmsteams-docs%2Fblob%2Fmain%2Fmsteams-platform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad.md&documentVersionIndependentId=ac68d7e8-2a35-5208-8724-68bd2fdd79b6&platformId=cdaccc16-060c-8eb1-2cee-c1f6a26e285c&metadata=*%2BID%253A%2Be473e1f3-69f5-bcfa-bcab-54b098b59c80%2B%250A*%2BService%253A%2B%2A%2Amsteams%2A%2A)
 
 #### To configure API scope
 
@@ -255,9 +281,6 @@ The application ID URI is configured. You can now define scope and permissions f
     > The new scope you defined displays on the page. Ensure that you note and save the scope that you've configured. You'll need it to update OAuth connection later.
 
 The scope and permissions are now configured. Next, you must configure the authorized client applications for your Microsoft Entra app.
-
-> [!div class="nextstepaction"]
-> [I ran into an issue](https://github.com/MicrosoftDocs/msteams-docs/issues/new?template=Doc-Feedback.yaml&title=%5BI+ran+into+an+issue%5D+To+configure+API+scope&&author=%40surbhigupta&pageUrl=https%3A%2F%2Flearn.microsoft.com%2Fen-us%2Fmicrosoftteams%2Fplatform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad%3Ftabs%3Dbotid%23to-configure-api-scope&contentSourceUrl=https%3A%2F%2Fgithub.com%2FMicrosoftDocs%2Fmsteams-docs%2Fblob%2Fmain%2Fmsteams-platform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad.md&documentVersionIndependentId=ac68d7e8-2a35-5208-8724-68bd2fdd79b6&platformId=cdaccc16-060c-8eb1-2cee-c1f6a26e285c&metadata=*%2BID%253A%2Be473e1f3-69f5-bcfa-bcab-54b098b59c80%2B%250A*%2BService%253A%2B%2A%2Amsteams%2A%2A)
 
 #### To configure authorized client application
 
@@ -309,9 +332,6 @@ The scope and permissions are now configured. Next, you must configure the autho
 
 You've successfully configured app scope, permissions, and client applications. Ensure that you note and save the application ID URI. Next, you'll create a client secret for your app.
 
-> [!div class="nextstepaction"]
-> [I ran into an issue](https://github.com/MicrosoftDocs/msteams-docs/issues/new?template=Doc-Feedback.yaml&title=%5BI+ran+into+an+issue%5D+To+define+the+access+token+version&&author=%40surbhigupta&pageUrl=https%3A%2F%2Flearn.microsoft.com%2Fen-us%2Fmicrosoftteams%2Fplatform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad%3Ftabs%3Dbotid%23to-define-the-access-token-version&contentSourceUrl=https%3A%2F%2Fgithub.com%2FMicrosoftDocs%2Fmsteams-docs%2Fblob%2Fmain%2Fmsteams-platform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad.md&documentVersionIndependentId=ac68d7e8-2a35-5208-8724-68bd2fdd79b6&platformId=cdaccc16-060c-8eb1-2cee-c1f6a26e285c&metadata=*%2BID%253A%2Be473e1f3-69f5-bcfa-bcab-54b098b59c80%2B%250A*%2BService%253A%2B%2A%2Amsteams%2A%2A)
-
 ### Create client secret
 
 A client secret is a string that the application uses to prove its identity when requesting a token.
@@ -348,9 +368,6 @@ A client secret is a string that the application uses to prove its identity when
    > Ensure that you copy the value of client secret right after you create it. The value is visible only at the time when the client secret is created, and it can't be viewed after that.
 
 You've configured the client secret. Next, you must configure the redirect URL.
-
-> [!div class="nextstepaction"]
-> [I ran into an issue](https://github.com/MicrosoftDocs/msteams-docs/issues/new?template=Doc-Feedback.yaml&title=%5BI+ran+into+an+issue%5D+To+create+a+client+secret+for+your+app&&author=%40surbhigupta&pageUrl=https%3A%2F%2Flearn.microsoft.com%2Fen-us%2Fmicrosoftteams%2Fplatform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad%3Ftabs%3Dbotid%23to-create-a-client-secret-for-your-app&contentSourceUrl=https%3A%2F%2Fgithub.com%2FMicrosoftDocs%2Fmsteams-docs%2Fblob%2Fmain%2Fmsteams-platform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad.md&documentVersionIndependentId=ac68d7e8-2a35-5208-8724-68bd2fdd79b6&platformId=cdaccc16-060c-8eb1-2cee-c1f6a26e285c&metadata=*%2BID%253A%2Be473e1f3-69f5-bcfa-bcab-54b098b59c80%2B%250A*%2BService%253A%2B%2A%2Amsteams%2A%2A)
 
 ### Configure redirect URL
 
@@ -410,10 +427,9 @@ You can configure authentication for multiple platforms as long as the URL is un
 
 The Microsoft Entra app configuration is complete, and now you must enable SSO support for your bot resource by configuring OAuth connection.
 
-> [!div class="nextstepaction"]
-> [I ran into an issue](https://github.com/MicrosoftDocs/msteams-docs/issues/new?template=Doc-Feedback.yaml&title=%5BI+ran+into+an+issue%5D+To+configure+redirect+URL&&author=%40surbhigupta&pageUrl=https%3A%2F%2Flearn.microsoft.com%2Fen-us%2Fmicrosoftteams%2Fplatform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad%3Ftabs%3Dbotid%23to-configure-redirect-url&contentSourceUrl=https%3A%2F%2Fgithub.com%2FMicrosoftDocs%2Fmsteams-docs%2Fblob%2Fmain%2Fmsteams-platform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad.md&documentVersionIndependentId=ac68d7e8-2a35-5208-8724-68bd2fdd79b6&platformId=cdaccc16-060c-8eb1-2cee-c1f6a26e285c&metadata=*%2BID%253A%2Be473e1f3-69f5-bcfa-bcab-54b098b59c80%2B%250A*%2BService%253A%2B%2A%2Amsteams%2A%2A)
-
 ## Configure OAuth connection
+
+For explicit OAuth sign-in without SSO, follow [Add an OAuth connection to the Azure Bot resource](configure-oauth.md#add-an-oauth-connection-to-the-azure-bot-resource). For SSO, don't leave **Token Exchange URL** blank: use the application ID URI configured for your SSO app.
 
 For a bot to support SSO, you must update its OAuth connection settings. This process associates the bot with app details that you configured for your Microsoft Entra app:
 
@@ -428,7 +444,7 @@ With the app (client) ID and client secret provided, the Bot Framework Token Sto
 1. Open the [Azure portal](https://ms.portal.azure.com/) on your web browser.
    The Microsoft Azure Bot page opens.
 
-1. Enter the name of your Microsoft Entra app in **Search** box, and open your app.
+1. Search for and open your **Azure Bot resource**, not the Microsoft Entra app registration.
 
 1. Select **Settings** > **Configuration**.
 
@@ -478,9 +494,6 @@ Congratulations! You've completed the following app configurations in Microsoft 
   * Client secret
   * Redirect URL
 * Messaging endpoint and OAuth connection
-
-> [!div class="nextstepaction"]
-> [I ran into an issue](https://github.com/MicrosoftDocs/msteams-docs/issues/new?template=Doc-Feedback.yaml&title=%5BI+ran+into+an+issue%5D+To+update+OAuth+connection&&author=%40surbhigupta&pageUrl=https%3A%2F%2Flearn.microsoft.com%2Fen-us%2Fmicrosoftteams%2Fplatform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad%3Ftabs%3Dbotid%23to-update-oauth-connection&contentSourceUrl=https%3A%2F%2Fgithub.com%2FMicrosoftDocs%2Fmsteams-docs%2Fblob%2Fmain%2Fmsteams-platform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad.md&documentVersionIndependentId=ac68d7e8-2a35-5208-8724-68bd2fdd79b6&platformId=cdaccc16-060c-8eb1-2cee-c1f6a26e285c&metadata=*%2BID%253A%2Be473e1f3-69f5-bcfa-bcab-54b098b59c80%2B%250A*%2BService%253A%2B%2A%2Amsteams%2A%2A)
 
 # [Use Microsoft Entra app and then configure bot resource](#tab/windows)
 
@@ -540,6 +553,9 @@ To configure scope and authorize trusted client applications, you'll need:
 
 #### To configure application ID URI for your app
 
+> [!IMPORTANT]
+> The navigation below opens the bot's identity registration. If you use a separate authentication app, follow [Configure SSO with a separate authentication app](#configure-sso-with-a-separate-authentication-app) instead.
+
 1. Open the [Azure portal](https://ms.portal.azure.com/) on your web browser.
 
    The Microsoft Azure Bot page opens.
@@ -580,7 +596,7 @@ To configure scope and authorize trusted client applications, you'll need:
 
     > [!IMPORTANT]
     >
-    > * **Standalone bot**: If you're building a standalone bot, enter the application ID URI as api://botid-{YourBotId}. Here, {YourBotId} is your Microsoft Entra application ID.
+    > * **Standalone bot**: If you're building a standalone bot, enter the application ID URI as `api://botid-{YourBotId}`. Here, `{YourBotId}` is the **Microsoft App ID** on your Azure Bot resource, not a separate authentication app's client ID.
     > * **Application ID URI for app with multiple capabilities**: If you're building an app with a bot, a messaging extension, and a tab, enter the application ID URI as `api://fully-qualified-domain-name.com/botid-{YourClientId}`, where `{YourClientId}` is your bot app ID.
     >
     > * **Format for domain name**: Use lowercase letters for domain name. Don't use upper case.
@@ -589,7 +605,7 @@ To configure scope and authorize trusted client applications, you'll need:
     >
     >   | If base resource name used is | URL will be... | Format is supported on... |
     >   | --- | --- | --- |
-    >   | *demoapplication* | `https://demoapplication.example.net` | All platforms.|
+    >   | *demoapplication* | `https://demoapplication.example.net` | All platforms. |
     >   | *DemoApplication* | `https://DemoApplication.example.net` | Desktop, web, and iOS only. It isn't supported in Android. |
     >
     >    Use the lowercase option *demoapplication* as base resource name.
@@ -607,9 +623,6 @@ To configure scope and authorize trusted client applications, you'll need:
 1. Note and save the application ID URI. You'll need it for updating the app manifest later.
 
 The application ID URI is configured. You can now define scope and permissions for your app.
-
-> [!div class="nextstepaction"]
-> [I ran into an issue](https://github.com/MicrosoftDocs/msteams-docs/issues/new?template=Doc-Feedback.yaml&title=%5BI+ran+into+an+issue%5D+To+configure+application+ID+URI+for+your+app&&author=%40surbhigupta&pageUrl=https%3A%2F%2Flearn.microsoft.com%2Fen-us%2Fmicrosoftteams%2Fplatform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register&contentSourceUrl=https%3A%2F%2Fgithub.com%2FMicrosoftDocs%2Fmsteams-docs%2Fblob%2Fmain%2Fmsteams-platform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad.md&documentVersionIndependentId=ac68d7e8-2a35-5208-8724-68bd2fdd79b6&platformId=cdaccc16-060c-8eb1-2cee-c1f6a26e285c&metadata=*%2BID%253A%2Be473e1f3-69f5-bcfa-bcab-54b098b59c80%2B%250A*%2BService%253A%2B%2A%2Amsteams%2A%2A)
 
 #### To configure API scope for your app
 
@@ -643,9 +656,6 @@ The application ID URI is configured. You can now define scope and permissions f
     > The new scope you defined displays on the page. Ensure that you note and save the scope that you've configured. You'll need it to update OAuth connection later.
 
 The scope and permissions are now configured. Next, you must configure the authorized client applications for your Microsoft Entra app.
-
-> [!div class="nextstepaction"]
-> [I ran into an issue](https://github.com/MicrosoftDocs/msteams-docs/issues/new?template=Doc-Feedback.yaml&title=%5BI+ran+into+an+issue%5D+To+configure+API+scope+for+your+app&&author=%40surbhigupta&pageUrl=https%3A%2F%2Flearn.microsoft.com%2Fen-us%2Fmicrosoftteams%2Fplatform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad%3Ftabs%3Dwindows%23to-configure-api-scope-for-your-app&contentSourceUrl=https%3A%2F%2Fgithub.com%2FMicrosoftDocs%2Fmsteams-docs%2Fblob%2Fmain%2Fmsteams-platform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad.md&documentVersionIndependentId=ac68d7e8-2a35-5208-8724-68bd2fdd79b6&platformId=cdaccc16-060c-8eb1-2cee-c1f6a26e285c&metadata=*%2BID%253A%2Be473e1f3-69f5-bcfa-bcab-54b098b59c80%2B%250A*%2BService%253A%2B%2A%2Amsteams%2A%2A)
 
 #### To configure an authorized client application
 
@@ -697,9 +707,6 @@ The scope and permissions are now configured. Next, you must configure the autho
 
 You've successfully configured app scope, permissions, and client applications. Ensure that you note and save the application ID URI. Next, step is to create a client secret for your app next.
 
-> [!div class="nextstepaction"]
-> [I ran into an issue](https://github.com/MicrosoftDocs/msteams-docs/issues/new?template=Doc-Feedback.yaml&title=%5BI+ran+into+an+issue%5D+To+define+access+token+version&&author=%40surbhigupta&pageUrl=https%3A%2F%2Flearn.microsoft.com%2Fen-us%2Fmicrosoftteams%2Fplatform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad%3Ftabs%3Dwindows%23to-define-access-token-version&contentSourceUrl=https%3A%2F%2Fgithub.com%2FMicrosoftDocs%2Fmsteams-docs%2Fblob%2Fmain%2Fmsteams-platform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad.md&documentVersionIndependentId=ac68d7e8-2a35-5208-8724-68bd2fdd79b6&platformId=cdaccc16-060c-8eb1-2cee-c1f6a26e285c&metadata=*%2BID%253A%2Be473e1f3-69f5-bcfa-bcab-54b098b59c80%2B%250A*%2BService%253A%2B%2A%2Amsteams%2A%2A)
-
 ### Create client secret for your app
 
 A client secret is a string that the application uses to prove its identity when requesting a token.
@@ -734,9 +741,6 @@ A client secret is a string that the application uses to prove its identity when
 
    > [!IMPORTANT]
    > Ensure that you copy the value of client secret right after you create it. The value is visible only at the time when the client secret is created, and it can't be viewed after that.
-
-> [!div class="nextstepaction"]
-> [I ran into an issue](https://github.com/MicrosoftDocs/msteams-docs/issues/new?template=Doc-Feedback.yaml&title=%5BI+ran+into+an+issue%5D+To+create+a+client+secret&&author=%40surbhigupta&pageUrl=https%3A%2F%2Flearn.microsoft.com%2Fen-us%2Fmicrosoftteams%2Fplatform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad%3Ftabs%3Dwindows%23to-create-a-client-secret&contentSourceUrl=https%3A%2F%2Fgithub.com%2FMicrosoftDocs%2Fmsteams-docs%2Fblob%2Fmain%2Fmsteams-platform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad.md&documentVersionIndependentId=ac68d7e8-2a35-5208-8724-68bd2fdd79b6&platformId=cdaccc16-060c-8eb1-2cee-c1f6a26e285c&metadata=*%2BID%253A%2Be473e1f3-69f5-bcfa-bcab-54b098b59c80%2B%250A*%2BService%253A%2B%2A%2Amsteams%2A%2A)
 
 ### Configure redirect URL for your app
 
@@ -796,9 +800,6 @@ The configuration for Microsoft Entra app is complete, and now you can configure
 
 <a name='configure-bot-resource-in-azure-ad'></a>
 
-> [!div class="nextstepaction"]
-> [I ran into an issue](https://github.com/MicrosoftDocs/msteams-docs/issues/new?template=Doc-Feedback.yaml&title=%5BI+ran+into+an+issue%5D+To+configure+redirect+URL+for+your+app&&author=%40surbhigupta&pageUrl=https%3A%2F%2Flearn.microsoft.com%2Fen-us%2Fmicrosoftteams%2Fplatform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad%3Ftabs%3Dwindows%23to-configure-redirect-url-for-your-app&contentSourceUrl=https%3A%2F%2Fgithub.com%2FMicrosoftDocs%2Fmsteams-docs%2Fblob%2Fmain%2Fmsteams-platform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad.md&documentVersionIndependentId=ac68d7e8-2a35-5208-8724-68bd2fdd79b6&platformId=cdaccc16-060c-8eb1-2cee-c1f6a26e285c&metadata=*%2BID%253A%2Be473e1f3-69f5-bcfa-bcab-54b098b59c80%2B%250A*%2BService%253A%2B%2A%2Amsteams%2A%2A)
-
 ## Configure bot resource in Microsoft Entra ID
 
 Before you enable SSO for your bot app, you must create and configure your bot resource in Microsoft Entra ID. For more information, see [Create Teams conversation bot](../conversations/channel-and-group-conversations.md).
@@ -838,10 +839,9 @@ Messaging endpoint is where messages are sent to your bot. It enables communicat
 
 Now, you must configure the OAuth connection to enable SSO for your bot resource.
 
-> [!div class="nextstepaction"]
-> [I ran into an issue](https://github.com/MicrosoftDocs/msteams-docs/issues/new?template=Doc-Feedback.yaml&title=%5BI+ran+into+an+issue%5D+To+configure+messaging+endpoint&&author=%40surbhigupta&pageUrl=https%3A%2F%2Flearn.microsoft.com%2Fen-us%2Fmicrosoftteams%2Fplatform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad%3Ftabs%3Dwindows%23to-configure-messaging-endpoint&contentSourceUrl=https%3A%2F%2Fgithub.com%2FMicrosoftDocs%2Fmsteams-docs%2Fblob%2Fmain%2Fmsteams-platform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad.md&documentVersionIndependentId=ac68d7e8-2a35-5208-8724-68bd2fdd79b6&platformId=cdaccc16-060c-8eb1-2cee-c1f6a26e285c&metadata=*%2BID%253A%2Be473e1f3-69f5-bcfa-bcab-54b098b59c80%2B%250A*%2BService%253A%2B%2A%2Amsteams%2A%2A)
-
 ### Configure OAuth connection for your bot resource
+
+For explicit OAuth sign-in without SSO, follow [Add an OAuth connection to the Azure Bot resource](configure-oauth.md#add-an-oauth-connection-to-the-azure-bot-resource). For SSO, use your SSO app's application ID URI for **Token Exchange URL**.
 
 For a bot to support SSO, you must update its OAuth connection settings. This process associates the bot with app details that you configured for your Microsoft Entra app:
 
@@ -856,7 +856,7 @@ With the app (client) ID and client secret provided, the Bot Framework Token Sto
 1. Open the [Azure portal](https://ms.portal.azure.com/) on your web browser.
    The Microsoft Azure Bot page opens.
 
-1. Enter the name of your Microsoft Entra app in **Search** box, and open your app.
+1. Search for and open your **Azure Bot resource**, not the Microsoft Entra app registration.
 
 1. Select **Settings** > **Configuration**.
 
@@ -907,9 +907,6 @@ Congratulations! You've completed the following app configurations in Microsoft 
   * Client secret
   * Redirect URL
 * Messaging endpoint and OAuth connection
-
-> [!div class="nextstepaction"]
-> [I ran into an issue](https://github.com/MicrosoftDocs/msteams-docs/issues/new?template=Doc-Feedback.yaml&title=%5BI+ran+into+an+issue%5D+To+update+OAuth+connection+for+your+bot+resource&&author=%40surbhigupta&pageUrl=https%3A%2F%2Flearn.microsoft.com%2Fen-us%2Fmicrosoftteams%2Fplatform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad%3Ftabs%3Dwindows%23to-update-oauth-connection-for-your-bot-resource&contentSourceUrl=https%3A%2F%2Fgithub.com%2FMicrosoftDocs%2Fmsteams-docs%2Fblob%2Fmain%2Fmsteams-platform%2Fbots%2Fhow-to%2Fauthentication%2Fbot-sso-register-aad.md&documentVersionIndependentId=ac68d7e8-2a35-5208-8724-68bd2fdd79b6&platformId=cdaccc16-060c-8eb1-2cee-c1f6a26e285c&metadata=*%2BID%253A%2Be473e1f3-69f5-bcfa-bcab-54b098b59c80%2B%250A*%2BService%253A%2B%2A%2Amsteams%2A%2A)
 
 ---
 

@@ -30,7 +30,7 @@ If you don't have an account, or you aren't sure about your permissions, you can
 1. In Visual Studio Code, open `src/index.ts`. Find the line that reads `const app = new App();` and modify it to read:
 
     ```typescript
-    const app = new App({ skipAuth: true });
+    const app = new App({ dangerouslyAllowUnauthenticatedRequests: true });
     ```
 
     This is a temporary modification to enable it to communicate with Microsoft 365 Agents Playground.

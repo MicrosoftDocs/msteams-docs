@@ -5,7 +5,7 @@ ms.localizationpriority: high
 ms.topic: article
 ms.owner: vichug
 ms.author: nickwalk
-ms.date: 10/29/2026
+ms.date: 12/02/2026
 ---
 
 # Get meeting transcripts and recordings using Graph APIs
@@ -69,11 +69,25 @@ For more information about the organization-wide application permissions that ca
 >
 >App-based permissions and user delegated permissions are allowed for ad hoc calls.
 
+##### Application access policy and ad hoc calls
+
+An [application access policy](/graph/cloud-communication-online-meeting-application-access-policy) restricts which users' online meetings an app with application permissions can access. Ad hoc calls aren't online meetings, so application access policies don't apply to them. When your app uses the `CallTranscripts.Read.All` or `CallRecordings.Read.All` application permission, an application access policy assigned to your app doesn't restrict the following APIs:
+
+- `users/{userId}/adhocCalls/getAllTranscripts`
+- `users/{userId}/adhocCalls/getAllRecordings`
+- `users/{userId}/adhocCalls/{callId}/transcripts/{transcriptId}` and its `content`
+- `users/{userId}/adhocCalls/{callId}/recordings/{recordingId}` and its `content`
+
+With application permissions, the `users/{userId}/adhocCalls/getAllTranscripts` and `users/{userId}/adhocCalls/getAllRecordings` APIs return only the transcripts and recordings of the ad hoc calls in which the specified user started the transcription or recording.
+
+> [!IMPORTANT]
+> Because an application access policy doesn't limit access to ad hoc call transcripts and recordings, an app that's granted `CallTranscripts.Read.All` or `CallRecordings.Read.All` can call these APIs for any user in the tenant. Each request still returns only the transcripts or recordings of the ad hoc calls that the user specified in the request started. Grant these permissions only to apps that need access to ad hoc call data across the tenant.
+
 #### Use meeting-specific RSC application permissions
 
 If you want your app to fetch transcripts and recordings only for the Teams meeting where it's installed, configure  meeting-specific RSC permission for your app. Authorized users can install your app in the meeting chat. After the meeting ends, your app can make the API call to obtain the transcript and recording for that meeting.
 
-For more information about the meeting-specific RSC permissions, see [RSC permissions for a chat or meeting](../rsc/resource-specific-consent.md#rsc-permissions-for-a-chat-or-meeting).
+For more information about the meeting-specific RSC permissions, see [RSC permissions for a chat or meeting](../rsc/resource-specific-consent.md#rsc-permissions-for-chats-and-meetings).
 
 > [!NOTE]
 >
@@ -90,10 +104,10 @@ You can use the following types of change notification for your app:
 
 | Subscription Scope | Description | Supported resource paths |
 | --- | --- | --- |
-|Tenant level| A transcript or recording is available for any online meeting or call for a tenant​.| All transcripts in an organization: <br> • For online meetings: `communications/onlineMeetings/getAllTranscripts`<br> • For calls: `communications/adhocCalls/getAllTranscripts` <br> <br> All recordings in an organization: <br> • For online meetings: `communications/onlineMeetings/getAllRecordings` <br> • For calls: `communications/adhocCalls/getAllRecordings`|
-|Meeting or Call level| A transcript or recording is available for a specific meeting or call.​ <br> | All transcripts for a specific meeting: `communications/onlineMeetings/{onlineMeetingId}/transcripts` <br> <br> All recordings for a specific meeting: `communications/onlineMeetings/{onlineMeetingId}/recordings` <br> <br> All transcripts for a specific ad hoc call: `/communications/adhocCalls/{callId}/transcripts` <br> <br> All recordings for a specific ad hoc call: `/communications/adhocCalls/{callId}/recordings`  |
-|User-scoped| A transcript or recording is available for any online meeting organized or ad hoc call initiated by a specific user.​| A call transcript that becomes available in a meeting organized by a specific user or in a call where transcription is initiated by a specified user: <br> • For online meetings: `users/{userId}/onlineMeetings/getAllTranscripts` <br> • For ad hoc calls: `users/{userId}/adhocCalls/getAllTranscripts`<br> <br> A call recording that becomes available in a meeting organized by a specific user or in a call where transcription is initiated by a specified user: <br> • For online meetings: `users/{userId}/onlineMeetings/getAllRecordings` <br> • For ad hoc calls: `users/{userId}/adhocCalls/getAllRecordings`|
-|App-scoped| A transcript or recording is available for any meeting in which a specific teams-app is installed. Not applicable for ad hoc calls. | A call transcript that becomes available in a meeting where a particular Teams app is installed: <br> • For online meetings: `appCatalogs/teamsApps/{id}/installedToOnlineMeetings/getAllTranscripts` <br> <br> A call recording that becomes available in a meeting where a particular Teams app is installed: <br> • For online meetings: `appCatalogs/teamsApps/{id}/installedToOnlineMeetings/getAllRecordings` <br>|
+| Tenant level | A transcript or recording is available for any online meeting or call for a tenant​. | All transcripts in an organization: <br> • For online meetings: `communications/onlineMeetings/getAllTranscripts`<br> • For calls: `communications/adhocCalls/getAllTranscripts` <br> <br> All recordings in an organization: <br> • For online meetings: `communications/onlineMeetings/getAllRecordings` <br> • For calls: `communications/adhocCalls/getAllRecordings` |
+| Meeting or Call level | A transcript or recording is available for a specific meeting or call.​ <br> | All transcripts for a specific meeting: `communications/onlineMeetings/{onlineMeetingId}/transcripts` <br> <br> All recordings for a specific meeting: `communications/onlineMeetings/{onlineMeetingId}/recordings` <br> <br> All transcripts for a specific ad hoc call: `/communications/adhocCalls/{callId}/transcripts` <br> <br> All recordings for a specific ad hoc call: `/communications/adhocCalls/{callId}/recordings` |
+| User-scoped | A transcript or recording is available for any online meeting organized or ad hoc call initiated by a specific user.​ | A call transcript that becomes available in a meeting organized by a specific user or in a call where transcription is initiated by a specified user: <br> • For online meetings: `users/{userId}/onlineMeetings/getAllTranscripts` <br> • For ad hoc calls: `users/{userId}/adhocCalls/getAllTranscripts`<br> <br> A call recording that becomes available in a meeting organized by a specific user or in a call where transcription is initiated by a specified user: <br> • For online meetings: `users/{userId}/onlineMeetings/getAllRecordings` <br> • For ad hoc calls: `users/{userId}/adhocCalls/getAllRecordings` |
+| App-scoped | A transcript or recording is available for any meeting in which a specific teams-app is installed. Not applicable for ad hoc calls. | A call transcript that becomes available in a meeting where a particular Teams app is installed: <br> • For online meetings: `appCatalogs/teamsApps/{id}/installedToOnlineMeetings/getAllTranscripts` <br> <br> A call recording that becomes available in a meeting where a particular Teams app is installed: <br> • For online meetings: `appCatalogs/teamsApps/{id}/installedToOnlineMeetings/getAllRecordings` <br> |
 
 For more information about how your app can know when a transcript or recording is available after the online meeting or ad hoc call ends, see [get notified when transcripts and recordings are available](/graph/teams-changenotifications-callrecording-and-calltranscript).
 
