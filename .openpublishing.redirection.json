@@ -2093,6 +2093,11 @@
       "redirect_document_id": false
     },
     {
+      "source_path": "msteams-platform/graph-api/proactive-bots-and-messages/graph-proactive-bots-and-messages.md",
+      "redirect_url": "/microsoftteams/install-teams-apps#install-apps-using-microsoft-graph",
+      "redirect_document_id": false
+    },
+    {
       "source_path": "msteams-platform/graph-api/rsc/preapproval-instruction-docs.md",
       "redirect_url": "/microsoftteams/preapproval-rsc-permissions",
       "redirect_document_id": false
