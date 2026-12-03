@@ -197,20 +197,36 @@
     - name: Host web content and manage your server
       href: agents-in-teams/host-agent-server.md
       displayName: static pages, app.tab, HttpServerAdapter, ExpressAdapter, FastAPIAdapter, self-managing server, custom server, Express, FastAPI, Restify, Starlette
-    - name: Migrate a Bot Framework SDK bot
+    - name: Migrations
       items:
-      - name: Overview
-        href: botbuilder-migration/overview.md
-      - name: Botbuilder Compatibility
-        href: botbuilder-migration/integration.md
-      - name: Sending Activities
-        href: botbuilder-migration/sending-activities.md
-      - name: Proactive Activities
-        href: botbuilder-migration/proactive-activities.md
-      - name: The API Client
-        href: botbuilder-migration/api-client.md
-      - name: User Authentication
-        href: botbuilder-migration/user-authentication.md
+      - name: From a Slack Bolt app
+        href: agents-in-teams/port-slack-bolt-javascript-app.md
+      - name: From a Bot Framework SDK (BotBuilder) bot
+        items:
+        - name: Overview
+          href: botbuilder-migration/overview.md
+          displayName: Bot Framework
+        - name: Botbuilder Compatibility
+          href: botbuilder-migration/integration.md
+          displayName: Bot Framework
+        - name: Sending Activities
+          href: botbuilder-migration/sending-activities.md
+          displayName: Bot Framework
+        - name: Proactive Activities
+          href: botbuilder-migration/proactive-activities.md
+          displayName: Bot Framework
+        - name: The API Client
+          href: botbuilder-migration/api-client.md
+          displayName: Bot Framework
+        - name: User Authentication
+          href: botbuilder-migration/user-authentication.md
+          displayName: Bot Framework
+      - name: From Teams SDK v1
+        href: teams-sdk-migration/migrate-from-v1.md
+      - name: From Teams SDK v2 to v2.1 (.NET)
+        href: teams-sdk-migration/migrate-v2-dotnet.md
+      - name: From Teams SDK v2 Previews (TypeScript)
+        href: teams-sdk-migration/migrate-v2-previews-typescript.md
   - name: Teams developer CLI
     href: teams-developer-cli-overview.md
   - name: Add coding agent support
@@ -297,9 +313,12 @@
       displayName: OAuth Identity Providers, authentication using IdP
     - name: Add authentication to tab app
       href: tabs/how-to/authentication/auth-tab-aad.md
-    - name: Add authentication to bot app
+    - name: Add OAuth authentication to an agent
+      href: bots/how-to/authentication/configure-oauth.md
+      displayName: OAuth, agent authentication, Teams SDK, bot authentication, identity provider, Azure Bot, connection settings
+    - name: Tutorial - Add authentication to bot app
       href: bots/how-to/authentication/add-authentication.md
-      displayName: Loop, validDomain, valid domain, validdomain
+      displayName: OAuth, bot authentication, tutorial, Azure Bot, Microsoft Entra ID, deployment
     - name: Add authentication to message extension app
       href: messaging-extensions/how-to/add-authentication.md
     - name: Add authentication to Adaptive Cards
@@ -908,9 +927,9 @@
   - name: Prepare your Microsoft 365 tenant
     href: concepts/build-and-test/prepare-your-o365-tenant.md
     displayName: Basic, Standard, Enterprise E1, E3, and E5, developer, Education, Education Plus, and Education E5
-  - name: Choose a test setup and debug Teams app
+  - name: Choose a test setup and debug your Teams apps
     href: concepts/build-and-test/debug.md
-    displayName: Purely hosted, locally hosted, cloud hosted
+    displayName: Purely hosted, locally hosted, cloud hosted, local testing, cloud hosting, agents, bots, Agents Playground
   - name: Add test data to your environment
     href: concepts/build-and-test/test-data.md
     displayName: Allow users to upload apps

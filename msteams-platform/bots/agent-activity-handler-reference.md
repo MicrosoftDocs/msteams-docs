@@ -2,12 +2,12 @@
 title: Teams Agent Events and Activity Handlers
 description: Teams agent events include messages, member changes, channel updates, meetings, and card actions. Find handler registration syntax for each SDK language.
 ms.topic: reference
-ms.date: 11/24/2026
+ms.date: 12/01/2026
 zone_pivot_groups: teams-sdk-languages
 ai-usage: ai-assisted
 ---
 
-# Teams agent event reference
+# Teams agent events and activity handlers
 
 Use this reference to find the handler registration syntax for Teams agent activities. For an introduction, see [Activities and handlers](activities-handlers.md).
 
@@ -17,137 +17,406 @@ Invoke handlers can require a response to Teams. The invoke examples throw a not
 
 ## Event reference
 
+Each table lists the activity Teams sends, the handler that receives it, and the type the handler receives. Rows under **Invoke activities** expect a response from the handler. Where a language has no dedicated handler for an activity, that language's section names the handler that still receives it.
+
 ::: zone pivot="teams-sdk-csharp"
 
-#### Core activity handlers
+The `TeamsBotApplication` class exposes extension methods for registering handlers. Methods return the application for fluent chaining. Each handler receives a `Context<TActivity>` and a `CancellationToken`.
 
-The `App` class exposes extension methods for registering handlers. Methods return `App` for fluent chaining.
+```csharp
+teams.OnMessage(async (context, cancellationToken) =>
+{
+    await context.SendAsync($"You said: {context.Activity.Text}", cancellationToken);
+});
+```
 
-| Event | Extension method | Description |
-| --- | --- | --- |
-| Any activity type received | `OnActivity(handler)` | Catch-all handler called for every activity. |
-| Message activity received | `OnMessage(handler)` | Handle incoming text messages. Pass a regex string as the first argument for pattern matching. |
-| Conversation update received | `OnConversationUpdate(handler)` | Raw conversation update activity. |
-| Non-agent members joined | `OnMembersAdded(handler)` | Fires when `MembersAdded.Length > 0`. |
-| Non-agent members left | `OnMembersRemoved(handler)` | Fires when `MembersRemoved.Length > 0`. |
-| Installation added | `OnInstall(handler)` | Agent was installed. |
+#### Message activities
 
-#### Teams-specific activity handlers
+| Event | Activity | Extension method | Context activity type | Description |
+| --- | --- | --- | --- | --- |
+| Message received | `message` | `OnMessage(handler)` | `MessageActivity` | Handle incoming messages. Also fires for `messageUpdate`, because `MessageUpdateActivity` derives from `MessageActivity`. |
+| Message text matches a pattern | `message` | `OnMessage(pattern, handler)`, `OnMessage(regex, handler)` | `MessageActivity` | Handle messages whose text, with the agent's own @mention removed, matches a regular expression. Also fires for `messageUpdate`. |
+| Message updated | `messageUpdate` | `OnMessageUpdate(handler)` | `MessageUpdateActivity` | A message was edited or restored after deletion. |
+| Message deleted | `messageDelete` | `OnMessageDelete(handler)` | `MessageDeleteActivity` | A message was soft-deleted. |
+| Reaction added or removed | `messageReaction` | `OnMessageReaction(handler)` | `MessageReactionActivity` | One or more reactions changed. See [Message reaction activities](#message-reaction-activities). |
+| Reaction added | `messageReaction` with `reactionsAdded` | `OnMessageReactionAdded(handler)` | `MessageReactionActivity` | One or more reactions were added. |
+| Reaction removed | `messageReaction` with `reactionsRemoved` | `OnMessageReactionRemoved(handler)` | `MessageReactionActivity` | One or more reactions were removed. |
 
-| Event | Extension method | Description |
-| --- | --- | --- |
-| Channel created | `OnChannelCreated(handler)` | A Teams channel was created. |
-| Channel deleted | `OnChannelDeleted(handler)` | A Teams channel was deleted. |
-| Channel renamed | `OnChannelRenamed(handler)` | A Teams channel was renamed. |
-| Team renamed | `OnTeamRenamed(handler)` | The team was renamed. |
-| Message edited | `OnMessageUpdate(handler)` | A message was edited. |
-| Message soft deleted | `OnMessageDelete(handler)` | A message was soft-deleted. |
+#### Conversation update activities
 
-#### Teams invoke activities
+All conversation update handlers receive `ConversationUpdateActivity`. For payload details, see [conversationUpdate activities](#conversationupdate-activities).
 
-| Invoke type | Extension method | Description |
-| --- | --- | --- |
-| `CardAction.Invoke` | `OnExecuteAction(handler)` | A card action invoke activity was received. |
-| `task/fetch` | `OnTaskFetch(handler)` | A dialog (task module) was fetched. |
-| `task/submit` | `OnTaskSubmit(handler)` | A dialog (task module) was submitted. |
-| `fileConsent/invoke` | `OnFileConsent(handler)` | A file consent card activity was received. |
-| `signin/verifyState` | Handled automatically by the SDK (OAuth flow) | Sign-in verify state activity. |
+| Event | Activity | Extension method | Description |
+| --- | --- | --- | --- |
+| Any conversation update | `conversationUpdate` | `OnConversationUpdate(handler)` | Every conversation update activity. |
+| Members added | `membersAdded` is not empty | `OnMembersAdded(handler)` | One or more members, including the agent itself, joined. |
+| Members removed | `membersRemoved` is not empty | `OnMembersRemoved(handler)` | One or more members, including the agent itself, left. |
+| Channel created | `channelData.eventType`: `channelCreated` | `OnChannelCreated(handler)` | A channel was created. |
+| Channel deleted | `channelData.eventType`: `channelDeleted` | `OnChannelDeleted(handler)` | A channel was deleted. |
+| Channel renamed | `channelData.eventType`: `channelRenamed` | `OnChannelRenamed(handler)` | A channel was renamed. |
+| Channel restored | `channelData.eventType`: `channelRestored` | `OnChannelRestored(handler)` | A deleted channel was restored. |
+| Channel shared | `channelData.eventType`: `channelShared` | `OnChannelShared(handler)` | A channel was shared with a team. |
+| Channel unshared | `channelData.eventType`: `channelUnshared` | `OnChannelUnshared(handler)` | A channel was unshared from a team. |
+| Channel member added | `channelData.eventType`: `channelMemberAdded` | `OnChannelMemberAdded(handler)` | A member was added to a channel. |
+| Channel member removed | `channelData.eventType`: `channelMemberRemoved` | `OnChannelMemberRemoved(handler)` | A member was removed from a channel. |
+| Team member added | `channelData.eventType`: `teamMemberAdded` | `OnTeamMemberAdded(handler)` | A member was added to the team. |
+| Team member removed | `channelData.eventType`: `teamMemberRemoved` | `OnTeamMemberRemoved(handler)` | A member was removed from the team. |
+| Team archived | `channelData.eventType`: `teamArchived` | `OnTeamArchived(handler)` | The team was archived. |
+| Team unarchived | `channelData.eventType`: `teamUnarchived` | `OnTeamUnarchived(handler)` | The team was unarchived. |
+| Team deleted | `channelData.eventType`: `teamDeleted` | `OnTeamDeleted(handler)` | The team was deleted. |
+| Team renamed | `channelData.eventType`: `teamRenamed` | `OnTeamRenamed(handler)` | The team was renamed. |
+| Team restored | `channelData.eventType`: `teamRestored` | `OnTeamRestored(handler)` | The deleted team was restored. |
+
+#### Installation update activities
+
+All installation update handlers receive `InstallUpdateActivity`. For details, see [Installation update event details](#installation-update-event-details).
+
+| Event | Activity | Extension method | Description |
+| --- | --- | --- | --- |
+| Any installation update | `installationUpdate` | `OnInstallUpdate(handler)` | Every installation update activity, including upgrades. |
+| Agent installed | `installationUpdate` with `action`: `add` | `OnInstall(handler)` | The agent was installed. |
+| Agent uninstalled | `installationUpdate` with `action`: `remove` | `OnUnInstall(handler)` | The agent was uninstalled. |
+
+#### Event activities
+
+| Event | Activity | Extension method | Context activity type | Description |
+| --- | --- | --- | --- | --- |
+| Any event | `event` | `OnEvent(handler)` | `EventActivity` | Every event activity. |
+| Meeting started | `event` with `name`: `application/vnd.microsoft.meetingStart` | `OnMeetingStart(handler)` | `EventActivity<MeetingStartValue>` | A meeting started. |
+| Meeting ended | `event` with `name`: `application/vnd.microsoft.meetingEnd` | `OnMeetingEnd(handler)` | `EventActivity<MeetingEndValue>` | A meeting ended. |
+| Participant joined | `event` with `name`: `application/vnd.microsoft.meetingParticipantJoin` | `OnMeetingJoin(handler)` | `EventActivity<MeetingParticipantJoinValue>` | A participant joined a meeting. |
+| Participant left | `event` with `name`: `application/vnd.microsoft.meetingParticipantLeave` | `OnMeetingLeave(handler)` | `EventActivity<MeetingParticipantLeaveValue>` | A participant left a meeting. |
+| Agent lifecycle | `event` with `name`: `agentLifecycle` | `OnAgentLifecycle(handler)` | `AgentLifecycleEventActivity` | Any agentic user lifecycle event. |
+| Agentic user identity created | `agentLifecycle` with `valueType`: `AgenticUserIdentityCreated` | `OnAgenticUserIdentityCreated(handler)` | `AgentLifecycleEventActivity<AgenticUserIdentityCreatedValue>` | An agentic user identity was created. |
+| Agentic user identity updated | `valueType`: `AgenticUserIdentityUpdated` | `OnAgenticUserIdentityUpdated(handler)` | `AgentLifecycleEventActivity<AgenticUserIdentityUpdatedValue>` | An agentic user identity was updated. |
+| Agentic user manager updated | `valueType`: `AgenticUserManagerUpdated` | `OnAgenticUserManagerUpdated(handler)` | `AgentLifecycleEventActivity<AgenticUserManagerUpdatedValue>` | The agentic user's manager changed. |
+| Agentic user enabled | `valueType`: `AgenticUserEnabled` | `OnAgenticUserEnabled(handler)` | `AgentLifecycleEventActivity<AgenticUserEnabledValue>` | The agentic user was enabled. |
+| Agentic user disabled | `valueType`: `AgenticUserDisabled` | `OnAgenticUserDisabled(handler)` | `AgentLifecycleEventActivity<AgenticUserDisabledValue>` | The agentic user was disabled. |
+| Agentic user deleted | `valueType`: `AgenticUserDeleted` | `OnAgenticUserDeleted(handler)` | `AgentLifecycleEventActivity<AgenticUserDeletedValue>` | The agentic user was deleted. |
+| Agentic user restored | `valueType`: `AgenticUserUndeleted` | `OnAgenticUserUndeleted(handler)` | `AgentLifecycleEventActivity<AgenticUserUndeletedValue>` | The deleted agentic user was restored. |
+| Agentic user workload onboarding updated | `valueType`: `AgenticUserWorkloadOnboardingUpdated` | `OnAgenticUserWorkloadOnboardingUpdated(handler)` | `AgentLifecycleEventActivity<AgenticUserWorkloadOnboardingUpdatedValue>` | The workload onboarding state changed. |
+
+#### Invoke activities
+
+Invoke handlers return an `InvokeResponse`. Only the first registered handler that matches an invoke runs. If no handler matches, the SDK responds with `501 Not Implemented`.
+
+| Invoke `name` | Extension method | Context activity type | Response type | Description |
+| --- | --- | --- | --- | --- |
+| Any invoke | `OnInvoke(handler)` | `InvokeActivity` | `InvokeResponse` | Every invoke activity. Can't be combined with any other invoke handler or with an OAuth flow. |
+| `adaptiveCard/action` | `OnAdaptiveCardAction(handler)` | `InvokeActivity<AdaptiveCardActionValue>` | `InvokeResponse` | An Adaptive Card `Action.Execute` action. Read `Value.Action.Verb` to identify the action. |
+| `application/search` | `OnSearch(handler)` | `InvokeActivity<SearchValue>` | `InvokeResponse<SearchResponse>` | An Adaptive Card `Input.ChoiceSet` dynamic search. |
+| `task/fetch` | `OnTaskFetch(handler)` | `InvokeActivity<TaskModuleRequest>` | `InvokeResponse<TaskModuleResponse>` | A dialog (task module) was opened. |
+| `task/submit` | `OnTaskSubmit(handler)` | `InvokeActivity<TaskModuleRequest>` | `InvokeResponse<TaskModuleResponse>` | A dialog (task module) was submitted. |
+| `composeExtension/query` | `OnQuery(handler)` | `InvokeActivity<MessageExtensionQuery>` | `InvokeResponse<MessageExtensionResponse>` | A message extension search query. |
+| `composeExtension/selectItem` | `OnSelectItem(handler)` | `InvokeActivity<JsonElement>` | `InvokeResponse<MessageExtensionResponse>` | A message extension search result was selected. |
+| `composeExtension/fetchTask` | `OnFetchTask(handler)` | `InvokeActivity<MessageExtensionAction>` | `InvokeResponse<MessageExtensionActionResponse>` | A message extension action command opened a dialog. |
+| `composeExtension/submitAction` | `OnSubmitAction(handler)` | `InvokeActivity<MessageExtensionAction>` | `InvokeResponse<MessageExtensionActionResponse>` | A message extension action command was submitted, including bot message preview edit and send. |
+| `composeExtension/queryLink` | `OnQueryLink(handler)` | `InvokeActivity<MessageExtensionQueryLink>` | `InvokeResponse<MessageExtensionResponse>` | A link was pasted for unfurling. |
+| `composeExtension/anonymousQueryLink` | `OnAnonQueryLink(handler)` | `InvokeActivity<MessageExtensionQueryLink>` | `InvokeResponse<MessageExtensionResponse>` | A link was pasted for zero-install unfurling. |
+| `composeExtension/querySettingUrl` | `OnQuerySettingUrl(handler)` | `InvokeActivity<MessageExtensionQuery>` | `InvokeResponse<MessageExtensionResponse>` | The message extension settings URL was requested. |
+| `composeExtension/setting` | `OnSetting(handler)` | `InvokeActivity<MessageExtensionQuery>` | `InvokeResponse` | Message extension settings were saved. |
+| `composeExtension/onCardButtonClicked` | `OnCardButtonClicked(handler)` | `InvokeActivity<JsonElement>` | `InvokeResponse` | A button on a card inserted by a message extension was selected. |
+| `fileConsent/invoke` | `OnFileConsent(handler)` | `InvokeActivity<FileConsentValue>` | `InvokeResponse<AdaptiveCardResponse>` | A file consent card was accepted or declined. Read `Value.Action`. |
+| `message/fetchTask` | `OnMessageFetchTask(handler)` | `InvokeActivity<MessageFetchTaskInvokeValue>` | `InvokeResponse<TaskModuleResponse>` | A custom feedback form was requested. |
+| `message/submitAction` | `OnMessageSubmitAction(handler)` | `InvokeActivity<SubmitActionValue>` | `InvokeResponse` | A message action was submitted. |
+| `message/submitAction` with `value.actionName`: `feedback` | `OnMessageSubmitFeedback(handler)` | `InvokeActivity<MessageSubmitFeedbackValue>` | `InvokeResponse` | Feedback was submitted on an agent message. Also matched by `OnMessageSubmitAction`; whichever is registered first runs. |
+| `suggestedActions/submit` | `OnSuggestedActionSubmit(handler)` (experimental) | `InvokeActivity` | `InvokeResponse` | A suggested action was selected. |
+| `htmlwidget/calltool` | `OnWidgetCallTool(handler)` (experimental) | `InvokeActivity<CallToolRequest>` | `InvokeResponse` | An HTML widget called a tool on the agent. |
+| `signin/tokenExchange`, `signin/verifyState`, `signin/failure` | Handled by the SDK after you add an OAuth flow with `AddOAuthFlow` | Not applicable | Not applicable | Use `OAuthFlow.OnSignInComplete` and `OAuthFlow.OnSignInFailure` to run code when sign-in completes or fails. |
+
+#### Events without a dedicated handler
+
+The following activities have no dedicated C# extension method. Handle them with the catch-all handler shown.
+
+| Activity | Handler that receives it |
+| --- | --- |
+| `messageUpdate` with `channelData.eventType` of `editMessage` or `undeleteMessage` | `OnMessageUpdate`, which doesn't distinguish the two |
+| `conversationUpdate` with `channelData.eventType`: `teamHardDeleted` | `OnConversationUpdate` |
+| `installationUpdate` with `action` of `add-upgrade`, `remove-upgrade`, or `upgrade` | `OnInstallUpdate`. Read `context.Activity.Action`. |
+| `event` with `name`: `application/vnd.microsoft.readReceipt` | `OnEvent` |
+| Invokes `tab/fetch`, `tab/submit`, `config/fetch`, `config/submit`, `actionableMessage/executeAction`, `handoff/action` | `OnInvoke` |
+| `typing`, `endOfConversation`, `command`, `commandResult` | Not routed |
+
+#### Handler behavior
+
+- For non-invoke activities, every registered handler that matches runs, in registration order. For example, a channel creation runs both `OnConversationUpdate` and `OnChannelCreated`.
+- Each extension method registers a named route, and each route can be registered once. For example, calling `OnMessage(handler)` twice throws `InvalidOperationException`, even with different handlers.
 
 ::: zone-end
 
 ::: zone pivot="teams-sdk-typescript"
 
-#### Core activity handlers
+Register handlers with `app.on(name, handler)`. The handler receives a context whose `activity` property is typed for that route. Return a value from invoke handlers to send it as the invoke response.
 
-The list of event names supported by `app.on()` includes the following:
+```typescript
+app.on('message', async ({ activity, send }) => {
+  await send(`You said: ${activity.text}`);
+});
+```
 
-| Event | Event name string | Description |
-| --- | --- | --- |
-| Any activity type received | `'activity'` | Catch-all handler called for every activity. |
-| Message activity received | `'message'` | Handle incoming text messages. Use `app.message(pattern, handler)` for regex matching. |
-| Conversation update received | `'conversationUpdate'` | Raw conversation update activity. |
-| Installation added | `'install.add'` | Agent was installed. |
-| Installation removed | `'install.remove'` | Agent was uninstalled. |
-| Members added | `'membersAdded'` | One or more members joined the conversation. |
-| Members removed | `'membersRemoved'` | One or more members left the conversation. |
-| Message edited | `'messageUpdate'` | A message in the conversation was edited. |
-| Message soft deleted | `'messageDelete'` | A message was soft-deleted (`activity.channelData.eventType === 'softDeleteMessage'`). |
-| Read receipt received | `'readReceipt'` | A read receipt was received. |
+#### Catch-all handlers
 
-#### Teams-specific event handlers
+| Event | Route name | Activity type | Description |
+| --- | --- | --- | --- |
+| Any activity | `'activity'` | `Activity` | Every activity. |
+| Agent @mentioned | `'mention'` | `Activity` | The agent itself was @mentioned. Mentions of other users don't match. |
+| Message text matches a pattern | `app.message(pattern, handler)` | `IMessageActivity` | A `message` activity whose text matches a string or `RegExp` pattern. A string is treated as a regular expression. |
 
-`app.on()` supports the following Teams-specific event name strings:
+#### Message activities
 
-| Event | Event name string | Description |
-| --- | --- | --- |
-| `channelCreated` | `'channelCreated'` | A Teams channel was created. |
-| `channelDeleted` | `'channelDeleted'` | A Teams channel was deleted. |
-| `channelRenamed` | `'channelRenamed'` | A Teams channel was renamed. |
-| `channelRestored` | `'channelRestored'` | A Teams channel was restored. |
-| `channelMemberAdded` | `'channelMemberAdded'` | A member was added to a channel. |
-| `channelMemberRemoved` | `'channelMemberRemoved'` | A member was removed from a channel. |
-| `teamRenamed` | `'teamRenamed'` | The team was renamed. |
-| `teamArchived` | `'teamArchived'` | The team was archived. |
-| `teamDeleted` | `'teamDeleted'` | The team was deleted. |
-| `teamRestored` | `'teamRestored'` | The team was restored. |
-| Meeting started | `'meetingStart'` | A meeting has started. |
-| Meeting ended | `'meetingEnd'` | A meeting has ended. |
-| Participant joined | `'meetingParticipantJoin'` | A participant joined a meeting. |
-| Participant left | `'meetingParticipantLeave'` | A participant left a meeting. |
+| Event | Route name | Activity | Activity type | Description |
+| --- | --- | --- | --- | --- |
+| Message received | `'message'` | `message` | `IMessageActivity` | Handle incoming messages. Doesn't fire for `messageUpdate` or `messageDelete`. |
+| Message updated | `'messageUpdate'` | `messageUpdate` | `IMessageUpdateActivity` | A message was edited or restored. |
+| Message edited | `'editMessage'` | `messageUpdate` with `channelData.eventType`: `editMessage` | `IMessageUpdateActivity` | A message was edited. |
+| Message restored | `'undeleteMessage'` | `messageUpdate` with `channelData.eventType`: `undeleteMessage` | `IMessageUpdateActivity` | A deleted message was restored. |
+| Message deleted | `'messageDelete'` | `messageDelete` | `IMessageDeleteActivity` | A message was deleted. |
+| Message soft deleted | `'softDeleteMessage'` | `messageDelete` with `channelData.eventType`: `softDeleteMessage` | `IMessageDeleteActivity` | A message was soft-deleted. |
+| Reaction added or removed | `'messageReaction'` | `messageReaction` | `IMessageReactionActivity` | One or more reactions changed. See [Message reaction activities](#message-reaction-activities). |
+| User typing | `'typing'` | `typing` | `ITypingActivity` | A user is typing. |
+| Conversation ended | `'endOfConversation'` | `endOfConversation` | `IEndOfConversationActivity` | The conversation ended. |
+| Command | `'command'` | `command` | `ICommandSendActivity` | A command activity was received. |
+| Command result | `'commandResult'` | `commandResult` | `ICommandResultActivity` | A command result activity was received. |
+| Trace | `'trace'` | `trace` | `ITraceActivity` | A trace activity was received. |
+| Handoff | `'handoff'` | `handoff` | `IHandoffActivity` | A handoff activity was received. |
 
-#### Teams invoke activities
+#### Conversation update activities
 
-The following table lists invoke activity handlers available via `app.on()`:
+All conversation update routes receive `IConversationUpdateActivity`. There are no `membersAdded` or `membersRemoved` routes; read `activity.membersAdded` and `activity.membersRemoved` in a `'conversationUpdate'` handler. For payload details, see [conversationUpdate activities](#conversationupdate-activities).
 
-| Invoke type | Event name string | Description |
-| --- | --- | --- |
-| `CardAction.Invoke` | `'card.action'` | A card action invoke activity was received (`adaptiveCard/action`). |
-| `signin/verifyState` | Handled automatically by the SDK (OAuth flow) | Sign-in verify state activity. |
-| `task/fetch` | `'dialog.open'` | A dialog (task module) was fetched. |
-| `task/submit` | `'dialog.submit'` | A dialog (task module) was submitted. |
+| Event | Route name | Activity | Description |
+| --- | --- | --- | --- |
+| Any conversation update | `'conversationUpdate'` | `conversationUpdate` | Every conversation update, including member changes in chats. |
+| Channel created | `'channelCreated'` | `channelData.eventType`: `channelCreated` | A channel was created. |
+| Channel deleted | `'channelDeleted'` | `channelData.eventType`: `channelDeleted` | A channel was deleted. |
+| Channel renamed | `'channelRenamed'` | `channelData.eventType`: `channelRenamed` | A channel was renamed. |
+| Channel restored | `'channelRestored'` | `channelData.eventType`: `channelRestored` | A deleted channel was restored. |
+| Channel shared | `'channelShared'` | `channelData.eventType`: `channelShared` | A channel was shared with a team. |
+| Channel unshared | `'channelUnshared'` | `channelData.eventType`: `channelUnshared` | A channel was unshared from a team. |
+| Channel member added | `'channelMemberAdded'` | `channelData.eventType`: `channelMemberAdded` | A member was added to a channel. |
+| Channel member removed | `'channelMemberRemoved'` | `channelData.eventType`: `channelMemberRemoved` | A member was removed from a channel. |
+| Team member added | `'teamMemberAdded'` | `channelData.eventType`: `teamMemberAdded` | A member was added to the team. |
+| Team member removed | `'teamMemberRemoved'` | `channelData.eventType`: `teamMemberRemoved` | A member was removed from the team. |
+| Team archived | `'teamArchived'` | `channelData.eventType`: `teamArchived` | The team was archived. |
+| Team unarchived | `'teamUnarchived'` | `channelData.eventType`: `teamUnarchived` | The team was unarchived. |
+| Team deleted | `'teamDeleted'` | `channelData.eventType`: `teamDeleted` | The team was deleted. |
+| Team permanently deleted | `'teamHardDeleted'` | `channelData.eventType`: `teamHardDeleted` | The team was permanently deleted. |
+| Team renamed | `'teamRenamed'` | `channelData.eventType`: `teamRenamed` | The team was renamed. |
+| Team restored | `'teamRestored'` | `channelData.eventType`: `teamRestored` | The deleted team was restored. |
+
+#### Installation update activities
+
+For details, see [Installation update event details](#installation-update-event-details).
+
+| Event | Route name | Activity | Activity type | Description |
+| --- | --- | --- | --- | --- |
+| Any installation update | `'installationUpdate'` | `installationUpdate` | `InstallUpdateActivity` | Every installation update activity. |
+| Agent installed | `'install.add'` | `installationUpdate` with `action`: `add` | `IInstalledActivity` | The agent was installed. |
+| Agent uninstalled | `'install.remove'` | `installationUpdate` with `action`: `remove` | `IUnInstalledActivity` | The agent was uninstalled. |
+| App upgraded | `'install.upgrade'` | `installationUpdate` with `action`: `upgrade` | `IInstalledUpgradeActivity` | The app was upgraded without adding or removing the agent. |
+
+Upgrades that add or remove the agent (`action` of `add-upgrade` or `remove-upgrade`) have no dedicated route. Handle them in `'installationUpdate'` and read `activity.action`. The `action` type doesn't include these values, so compare it as a string.
+
+#### Event activities
+
+| Event | Route name | Activity | Activity type | Description |
+| --- | --- | --- | --- | --- |
+| Any event | `'event'` | `event` | `EventActivity` | Every event activity. |
+| Read receipt | `'readReceipt'` | `event` with `name`: `application/vnd.microsoft.readReceipt` | `IReadReceiptEventActivity` | A user read the agent's message in a one-on-one chat. |
+| Meeting started | `'meetingStart'` | `event` with `name`: `application/vnd.microsoft.meetingStart` | `IMeetingStartEventActivity` | A meeting started. |
+| Meeting ended | `'meetingEnd'` | `event` with `name`: `application/vnd.microsoft.meetingEnd` | `IMeetingEndEventActivity` | A meeting ended. |
+| Participant joined | `'meetingParticipantJoin'` | `event` with `name`: `application/vnd.microsoft.meetingParticipantJoin` | `IMeetingParticipantJoinEventActivity` | A participant joined a meeting. |
+| Participant left | `'meetingParticipantLeave'` | `event` with `name`: `application/vnd.microsoft.meetingParticipantLeave` | `IMeetingParticipantLeaveEventActivity` | A participant left a meeting. |
+| Agent lifecycle | `'agentLifecycle'` | `event` with `name`: `agentLifecycle` | `AgentLifecycleEventActivity` | Any agentic user lifecycle event. |
+| Agentic user identity created | `'agenticUserIdentityCreated'` | `agentLifecycle` with `valueType`: `AgenticUserIdentityCreated` | `IAgenticUserIdentityCreatedEventActivity` | An agentic user identity was created. |
+| Agentic user identity updated | `'agenticUserIdentityUpdated'` | `valueType`: `AgenticUserIdentityUpdated` | `IAgenticUserIdentityUpdatedEventActivity` | An agentic user identity was updated. |
+| Agentic user manager updated | `'agenticUserManagerUpdated'` | `valueType`: `AgenticUserManagerUpdated` | `IAgenticUserManagerUpdatedEventActivity` | The agentic user's manager changed. |
+| Agentic user enabled | `'agenticUserEnabled'` | `valueType`: `AgenticUserEnabled` | `IAgenticUserEnabledEventActivity` | The agentic user was enabled. |
+| Agentic user disabled | `'agenticUserDisabled'` | `valueType`: `AgenticUserDisabled` | `IAgenticUserDisabledEventActivity` | The agentic user was disabled. |
+| Agentic user deleted | `'agenticUserDeleted'` | `valueType`: `AgenticUserDeleted` | `IAgenticUserDeletedEventActivity` | The agentic user was deleted. |
+| Agentic user restored | `'agenticUserUndeleted'` | `valueType`: `AgenticUserUndeleted` | `IAgenticUserUndeletedEventActivity` | The deleted agentic user was restored. |
+| Agentic user workload onboarding updated | `'agenticUserWorkloadOnboardingUpdated'` | `valueType`: `AgenticUserWorkloadOnboardingUpdated` | `IAgenticUserWorkloadOnboardingUpdatedEventActivity` | The workload onboarding state changed. |
+
+#### Invoke activities
+
+Return the response body, or an `InvokeResponse` to also set the status. If no handler returns a value, the SDK responds with `200 OK` and an empty body.
+
+| Invoke `name` | Route name | Activity type | Response body type | Description |
+| --- | --- | --- | --- | --- |
+| Any invoke | `'invoke'` | `InvokeActivity` | Any | Every invoke activity. |
+| `adaptiveCard/action` | `'card.action'` | `IAdaptiveCardActionInvokeActivity` | `AdaptiveCardActionResponse` | An Adaptive Card `Action.Execute` action. |
+| `adaptiveCard/action` with `value.action.data.action` | `` `card.action.${action}` `` | `IAdaptiveCardActionInvokeActivity` | `AdaptiveCardActionResponse` | An `Action.Execute` action whose `data.action` matches the route suffix. |
+| `application/search` | `'card.search'` | `ISearchInvokeActivity` | `SearchInvokeResponse` | An Adaptive Card `Input.ChoiceSet` dynamic search. |
+| `task/fetch` | `'dialog.open'` | `ITaskFetchInvokeActivity` | `TaskModuleResponse` | A dialog (task module) was opened. |
+| `task/fetch` with `value.data.dialog_id` | `` `dialog.open.${dialogId}` `` | `ITaskFetchInvokeActivity` | `TaskModuleResponse` | A dialog whose `dialog_id` matches the route suffix was opened. |
+| `task/submit` | `'dialog.submit'` | `ITaskSubmitInvokeActivity` | `TaskModuleResponse` | A dialog (task module) was submitted. |
+| `task/submit` with `value.data.action` | `` `dialog.submit.${action}` `` | `ITaskSubmitInvokeActivity` | `TaskModuleResponse` | A dialog whose submitted `action` matches the route suffix. |
+| `composeExtension/query` | `'message.ext.query'` | `IMessageExtensionQueryInvokeActivity` | `MessagingExtensionResponse` | A message extension search query. |
+| `composeExtension/selectItem` | `'message.ext.select-item'` | `IMessageExtensionSelectItemInvokeActivity` | `MessagingExtensionResponse` | A message extension search result was selected. |
+| `composeExtension/fetchTask` | `'message.ext.open'` | `IMessageExtensionFetchTaskInvokeActivity` | `MessagingExtensionActionResponse` | A message extension action command opened a dialog. |
+| `composeExtension/submitAction` | `'message.ext.submit'` | `IMessageExtensionSubmitActionInvokeActivity` | `MessagingExtensionActionResponse` | A message extension action command was submitted. |
+| `composeExtension/submitAction` with `value.botMessagePreviewAction`: `edit` | `'message.ext.edit'` | `IMessageExtensionSubmitActionInvokeActivity` | `MessagingExtensionActionResponse` | The user chose **Edit** on a bot message preview. |
+| `composeExtension/submitAction` with `value.botMessagePreviewAction`: `send` | `'message.ext.send'` | `IMessageExtensionSubmitActionInvokeActivity` | `MessagingExtensionActionResponse` | The user chose **Send** on a bot message preview. |
+| `composeExtension/queryLink` | `'message.ext.query-link'` | `IMessageExtensionQueryLinkInvokeActivity` | `MessagingExtensionResponse` | A link was pasted for unfurling. |
+| `composeExtension/anonymousQueryLink` | `'message.ext.anon-query-link'` | `IMessageExtensionAnonQueryLinkInvokeActivity` | `MessagingExtensionResponse` | A link was pasted for zero-install unfurling. |
+| `composeExtension/querySettingUrl` | `'message.ext.query-settings-url'` | `IMessageExtensionQuerySettingUrlInvokeActivity` | `MessagingExtensionResponse` | The message extension settings URL was requested. |
+| `composeExtension/setting` | `'message.ext.setting'` | `IMessageExtensionSettingInvokeActivity` | `MessagingExtensionResponse` | Message extension settings were saved. |
+| `composeExtension/onCardButtonClicked` | `'message.ext.card-button-clicked'` | `IMessageExtensionCardButtonClickedInvokeActivity` | None | A button on a card inserted by a message extension was selected. |
+| `tab/fetch` | `'tab.open'` | `ITabFetchInvokeActivity` | `TabResponse` | An Adaptive Card tab was opened. |
+| `tab/submit` | `'tab.submit'` | `ITabSubmitInvokeActivity` | `TabResponse` | An Adaptive Card tab was submitted. |
+| `config/fetch` | `'config.open'` | `IConfigFetchInvokeActivity` | `ConfigResponse` | The agent's configuration was requested. |
+| `config/submit` | `'config.submit'` | `IConfigSubmitInvokeActivity` | `ConfigResponse` | The agent's configuration was submitted. |
+| `fileConsent/invoke` | `'file.consent'` | `IFileConsentInvokeActivity` | None | A file consent card was accepted or declined. |
+| `fileConsent/invoke` with `value.action`: `accept` | `'file.consent.accept'` | `IFileConsentInvokeActivity` | None | A file consent card was accepted. |
+| `fileConsent/invoke` with `value.action`: `decline` | `'file.consent.decline'` | `IFileConsentInvokeActivity` | None | A file consent card was declined. |
+| `actionableMessage/executeAction` | `'message.execute'` | `IExecuteActionInvokeActivity` | None | An action on an Office 365 connector card was selected. |
+| `message/fetchTask` | `'message.fetch-task'` | `IMessageFetchTaskInvokeActivity` | `TaskModuleResponse` | A custom feedback form was requested. |
+| `message/submitAction` | `'message.submit'` | `IMessageSubmitActionInvokeActivity` | None | A message action was submitted. |
+| `message/submitAction` with `value.actionName`: `feedback` | `'message.submit.feedback'` | `IMessageSubmitActionInvokeActivity` | None | Feedback was submitted on an agent message. |
+| `handoff/action` | `'handoff.action'` | `IHandoffActionInvokeActivity` | None | A conversation was handed off to the agent. |
+| `suggestedActions/submit` | `'suggested-action.submit'` (experimental) | `ISuggestedActionSubmitInvokeActivity` | None | A suggested action was selected. |
+| `htmlwidget/calltool` | `'widget.callTool'` (experimental) | `IHtmlWidgetCallToolInvokeActivity` | `IHtmlWidgetCallToolResponse` | An HTML widget called a tool on the agent. |
+| `signin/tokenExchange` | `'signin.token-exchange'` | `ISignInTokenExchangeInvokeActivity` | `TokenExchangeInvokeResponse` | Handled by the SDK. Registering this route replaces the SDK's handling. |
+| `signin/verifyState` | `'signin.verify-state'` | `ISignInVerifyStateInvokeActivity` | None | Handled by the SDK. Registering this route replaces the SDK's handling. |
+| `signin/failure` | `'signin.failure'` | `ISignInFailureInvokeActivity` | None | Handled by the SDK. Registering this route replaces the SDK's handling. |
+
+#### Handler behavior
+
+- When several routes match one activity, they run in registration order, and each later handler runs only if the previous one calls `next()`. For example, a channel creation matches both `'conversationUpdate'` and `'channelCreated'`, but only the first one registered runs unless it calls `next()`.
+- Use `app.event('signin', handler)` to run code after the SDK completes a sign-in, and `app.event('error', handler)` to handle errors.
 
 ::: zone-end
 
 ::: zone pivot="teams-sdk-python"
 
-#### Core activity handlers
+Register handlers with decorators on the `App` instance. Each handler receives an `ActivityContext` typed for that activity. Return a value from invoke handlers to send it as the invoke response.
 
-The `App` class exposes decorator-style handler registration.
+```python
+@app.on_message
+async def handle_message(ctx: ActivityContext[MessageActivity]):
+    await ctx.send(f"You said: {ctx.activity.text}")
+```
 
-| Event | Decorator | Description |
-| --- | --- | --- |
-| Any activity received | `@app.on_activity` | Catch-all handler for every activity. |
-| Message received | `@app.on_message` | Handle incoming text messages. |
-| Message with pattern | `@app.on_message_pattern(re.compile(...))` | Handle messages matching a regex pattern. |
-| Conversation update | `@app.on_conversation_update` | Raw conversation update; check `members_added` / `members_removed`. |
-| Installation added | `@app.on_install_add` | Agent was installed. |
-| Installation removed | `@app.on_install_remove` | Agent was uninstalled. |
+#### Catch-all handlers
 
-#### Teams-specific activity handlers
+| Event | Decorator | Context type | Description |
+| --- | --- | --- | --- |
+| Any activity | `@app.on_activity` | `ActivityContext[Activity]` | Every activity that the SDK recognizes. See **Events without a dedicated handler** later in this section. |
+| Message text matches | `@app.on_message_pattern(pattern)` | `ActivityContext[MessageActivity]` | A message whose text equals a string `pattern`, or matches a compiled `re.Pattern` from the start of the text. |
 
-| Event | Decorator | Description |
-| --- | --- | --- |
-| Channel created | `@app.on_channel_created` | A Teams channel was created. |
-| Channel deleted | `@app.on_channel_deleted` | A Teams channel was deleted. |
-| Channel renamed | `@app.on_channel_renamed` | A Teams channel was renamed. |
-| Team renamed | `@app.on_team_renamed` | The team was renamed. |
-| Message edited | `@app.on_edit_message` | A message was edited. |
-| Message soft deleted | `@app.on_soft_delete_message` | A message was soft-deleted. |
-| Message undeleted | `@app.on_undelete_message` | A deleted message was restored. |
-| Meeting started | `@app.on_meeting_start` | A meeting has started. |
-| Meeting ended | `@app.on_meeting_end` | A meeting has ended. |
-| Participant joined | `@app.on_meeting_participant_join` | A participant joined a meeting. |
-| Participant left | `@app.on_meeting_participant_leave` | A participant left a meeting. |
+#### Message activities
 
-#### Teams invoke activities
+| Event | Decorator | Activity | Context type | Description |
+| --- | --- | --- | --- | --- |
+| Message received | `@app.on_message` | `message` | `ActivityContext[MessageActivity]` | Handle incoming messages. Doesn't fire for `messageUpdate` or `messageDelete`. |
+| Message updated | `@app.on_message_update` | `messageUpdate` | `ActivityContext[MessageUpdateActivity]` | A message was edited or restored. |
+| Message edited | `@app.on_edit_message` | `messageUpdate` with `channelData.eventType`: `editMessage` | `ActivityContext[MessageUpdateActivity]` | A message was edited. |
+| Message restored | `@app.on_undelete_message` | `messageUpdate` with `channelData.eventType`: `undeleteMessage` | `ActivityContext[MessageUpdateActivity]` | A deleted message was restored. |
+| Message deleted | `@app.on_message_delete` | `messageDelete` | `ActivityContext[MessageDeleteActivity]` | A message was deleted. |
+| Message soft deleted | `@app.on_soft_delete_message` | `messageDelete` with `channelData.eventType`: `softDeleteMessage` | `ActivityContext[MessageDeleteActivity]` | A message was soft-deleted. |
+| Reaction added or removed | `@app.on_message_reaction` | `messageReaction` | `ActivityContext[MessageReactionActivity]` | One or more reactions changed. See [Message reaction activities](#message-reaction-activities). |
+| User typing | `@app.on_typing` | `typing` | `ActivityContext[TypingActivity]` | A user is typing. |
+| Command | `@app.on_command` | `command` | `ActivityContext[CommandSendActivity]` | A command activity was received. |
+| Command result | `@app.on_command_result` | `commandResult` | `ActivityContext[CommandResultActivity]` | A command result activity was received. |
 
-| Invoke type | Decorator | Description |
-| --- | --- | --- |
-| `CardAction.Invoke` | `@app.on_card_action` | A card action invoke activity was received. |
-| `task/fetch` | `@app.on_dialog_open` | A dialog (task module) was fetched. |
-| `task/submit` | `@app.on_dialog_submit` | A dialog (task module) was submitted. |
-| `fileConsent/invoke` | `@app.on_file_consent` | A file consent card activity was received. |
-| `signin/verifyState` | Handled automatically by the SDK (OAuth flow) | Sign-in verify state activity. |
+#### Conversation update activities
+
+All conversation update handlers receive `ActivityContext[ConversationUpdateActivity]`. There are no members added or removed decorators; read `ctx.activity.members_added` and `ctx.activity.members_removed` in an `@app.on_conversation_update` handler. For payload details, see [conversationUpdate activities](#conversationupdate-activities).
+
+| Event | Decorator | Activity | Description |
+| --- | --- | --- | --- |
+| Any conversation update | `@app.on_conversation_update` | `conversationUpdate` | Every conversation update, including member changes. |
+| Channel created | `@app.on_channel_created` | `channelData.eventType`: `channelCreated` | A channel was created. |
+| Channel deleted | `@app.on_channel_deleted` | `channelData.eventType`: `channelDeleted` | A channel was deleted. |
+| Channel renamed | `@app.on_channel_renamed` | `channelData.eventType`: `channelRenamed` | A channel was renamed. |
+| Channel restored | `@app.on_channel_restored` | `channelData.eventType`: `channelRestored` | A deleted channel was restored. |
+| Team archived | `@app.on_team_archived` | `channelData.eventType`: `teamArchived` | The team was archived. |
+| Team unarchived | `@app.on_team_unarchived` | `channelData.eventType`: `teamUnarchived` | The team was unarchived. |
+| Team deleted | `@app.on_team_deleted` | `channelData.eventType`: `teamDeleted` | The team was deleted. |
+| Team permanently deleted | `@app.on_team_hard_deleted` | `channelData.eventType`: `teamHardDeleted` | The team was permanently deleted. |
+| Team renamed | `@app.on_team_renamed` | `channelData.eventType`: `teamRenamed` | The team was renamed. |
+| Team restored | `@app.on_team_restored` | `channelData.eventType`: `teamRestored` | The deleted team was restored. |
+
+#### Installation update activities
+
+For details, see [Installation update event details](#installation-update-event-details).
+
+| Event | Decorator | Activity | Context type | Description |
+| --- | --- | --- | --- | --- |
+| Any installation update | `@app.on_installation_update` | `installationUpdate` | `ActivityContext[InstallUpdateActivity]` | Installation updates with `action` of `add`, `remove`, or `upgrade`. |
+| Agent installed | `@app.on_install_add` | `installationUpdate` with `action`: `add` | `ActivityContext[InstalledActivity]` | The agent was installed. |
+| Agent uninstalled | `@app.on_install_remove` | `installationUpdate` with `action`: `remove` | `ActivityContext[UninstalledActivity]` | The agent was uninstalled. |
+
+#### Event activities
+
+| Event | Decorator | Activity | Context type | Description |
+| --- | --- | --- | --- | --- |
+| Any event | `@app.on_event` | `event` | `ActivityContext[EventActivity]` | Event activities with a `name` listed in this table. |
+| Read receipt | `@app.on_read_receipt` | `event` with `name`: `application/vnd.microsoft.readReceipt` | `ActivityContext[ReadReceiptEventActivity]` | A user read the agent's message in a one-on-one chat. |
+| Meeting started | `@app.on_meeting_start` | `event` with `name`: `application/vnd.microsoft.meetingStart` | `ActivityContext[MeetingStartEventActivity]` | A meeting started. |
+| Meeting ended | `@app.on_meeting_end` | `event` with `name`: `application/vnd.microsoft.meetingEnd` | `ActivityContext[MeetingEndEventActivity]` | A meeting ended. |
+| Participant joined | `@app.on_meeting_participant_join` | `event` with `name`: `application/vnd.microsoft.meetingParticipantJoin` | `ActivityContext[MeetingParticipantJoinEventActivity]` | A participant joined a meeting. |
+| Participant left | `@app.on_meeting_participant_leave` | `event` with `name`: `application/vnd.microsoft.meetingParticipantLeave` | `ActivityContext[MeetingParticipantLeaveEventActivity]` | A participant left a meeting. |
+| Agent lifecycle | `@app.on_agent_lifecycle` | `event` with `name`: `agentLifecycle` | `ActivityContext[AgentLifecycleEventActivity]` | Any agentic user lifecycle event. |
+| Agentic user identity created | `@app.on_agentic_user_identity_created` | `agentLifecycle` with `valueType`: `AgenticUserIdentityCreated` | `ActivityContext[AgenticUserIdentityCreatedActivity]` | An agentic user identity was created. |
+| Agentic user identity updated | `@app.on_agentic_user_identity_updated` | `valueType`: `AgenticUserIdentityUpdated` | `ActivityContext[AgenticUserIdentityUpdatedActivity]` | An agentic user identity was updated. |
+| Agentic user manager updated | `@app.on_agentic_user_manager_updated` | `valueType`: `AgenticUserManagerUpdated` | `ActivityContext[AgenticUserManagerUpdatedActivity]` | The agentic user's manager changed. |
+| Agentic user enabled | `@app.on_agentic_user_enabled` | `valueType`: `AgenticUserEnabled` | `ActivityContext[AgenticUserEnabledActivity]` | The agentic user was enabled. |
+| Agentic user disabled | `@app.on_agentic_user_disabled` | `valueType`: `AgenticUserDisabled` | `ActivityContext[AgenticUserDisabledActivity]` | The agentic user was disabled. |
+| Agentic user deleted | `@app.on_agentic_user_deleted` | `valueType`: `AgenticUserDeleted` | `ActivityContext[AgenticUserDeletedActivity]` | The agentic user was deleted. |
+| Agentic user restored | `@app.on_agentic_user_undeleted` | `valueType`: `AgenticUserUndeleted` | `ActivityContext[AgenticUserUndeletedActivity]` | The deleted agentic user was restored. |
+| Agentic user workload onboarding updated | `@app.on_agentic_user_workload_onboarding_updated` | `valueType`: `AgenticUserWorkloadOnboardingUpdated` | `ActivityContext[AgenticUserWorkloadOnboardingUpdatedActivity]` | The workload onboarding state changed. |
+
+#### Invoke activities
+
+Return the response body, or an `InvokeResponse` to also set the status. If no handler returns a value, the SDK responds with `200 OK` and an empty body.
+
+| Invoke `name` | Decorator | Context type | Response body type | Description |
+| --- | --- | --- | --- | --- |
+| Any invoke | `@app.on_invoke` | `ActivityContext[InvokeActivity]` | Any | Invoke activities with a `name` listed in this table. |
+| `adaptiveCard/action` | `@app.on_card_action` | `ActivityContext[AdaptiveCardInvokeActivity]` | `AdaptiveCardInvokeResponse` | An Adaptive Card action. |
+| `adaptiveCard/action` with `Action.Execute` | `@app.on_card_action_execute`, `@app.on_card_action_execute(action)` | `ActivityContext[AdaptiveCardInvokeActivity]` | `AdaptiveCardInvokeResponse` | An `Action.Execute` action, optionally filtered by the `action` key in the card's `data`. |
+| `application/search` | `@app.on_card_search` | `ActivityContext[SearchInvokeActivity]` | `SearchInvokeResponse` | An Adaptive Card `Input.ChoiceSet` dynamic search. |
+| `task/fetch` | `@app.on_dialog_open`, `@app.on_dialog_open(dialog_id)` | `ActivityContext[TaskFetchInvokeActivity]` | `TaskModuleInvokeResponse` | A dialog (task module) was opened, optionally filtered by `dialog_id` in the request `data`. |
+| `task/submit` | `@app.on_dialog_submit`, `@app.on_dialog_submit(action)` | `ActivityContext[TaskSubmitInvokeActivity]` | `TaskModuleInvokeResponse` | A dialog (task module) was submitted, optionally filtered by `action` in the submitted `data`. |
+| `composeExtension/query` | `@app.on_message_ext_query` | `ActivityContext[MessageExtensionQueryInvokeActivity]` | `MessagingExtensionInvokeResponse` | A message extension search query. |
+| `composeExtension/selectItem` | `@app.on_message_ext_select_item` | `ActivityContext[MessageExtensionSelectItemInvokeActivity]` | `MessagingExtensionInvokeResponse` | A message extension search result was selected. |
+| `composeExtension/fetchTask` | `@app.on_message_ext_open` | `ActivityContext[MessageExtensionFetchTaskInvokeActivity]` | `MessagingExtensionActionInvokeResponse` | A message extension action command opened a dialog. |
+| `composeExtension/submitAction` | `@app.on_message_ext_submit` | `ActivityContext[MessageExtensionSubmitActionInvokeActivity]` | `MessagingExtensionActionInvokeResponse` | A message extension action command was submitted, including bot message preview edit and send. |
+| `composeExtension/queryLink` | `@app.on_message_ext_query_link` | `ActivityContext[MessageExtensionQueryLinkInvokeActivity]` | `MessagingExtensionInvokeResponse` | A link was pasted for unfurling. |
+| `composeExtension/anonymousQueryLink` | `@app.on_message_ext_anon_query_link` | `ActivityContext[MessageExtensionAnonQueryLinkInvokeActivity]` | `MessagingExtensionInvokeResponse` | A link was pasted for zero-install unfurling. |
+| `composeExtension/querySettingUrl` | `@app.on_message_ext_query_settings_url` | `ActivityContext[MessageExtensionQuerySettingUrlInvokeActivity]` | `MessagingExtensionInvokeResponse` | The message extension settings URL was requested. |
+| `composeExtension/setting` | `@app.on_message_ext_setting` | `ActivityContext[MessageExtensionSettingInvokeActivity]` | `MessagingExtensionInvokeResponse` | Message extension settings were saved. |
+| `composeExtension/onCardButtonClicked` | `@app.on_message_ext_card_button_clicked` | `ActivityContext[MessageExtensionCardButtonClickedInvokeActivity]` | None | A button on a card inserted by a message extension was selected. |
+| `tab/fetch` | `@app.on_tab_open` | `ActivityContext[TabFetchInvokeActivity]` | `TabInvokeResponse` | An Adaptive Card tab was opened. |
+| `tab/submit` | `@app.on_tab_submit` | `ActivityContext[TabSubmitInvokeActivity]` | `TabInvokeResponse` | An Adaptive Card tab was submitted. |
+| `config/fetch` | `@app.on_config_open` | `ActivityContext[ConfigFetchInvokeActivity]` | `ConfigInvokeResponse` | The agent's configuration was requested. |
+| `config/submit` | `@app.on_config_submit` | `ActivityContext[ConfigSubmitInvokeActivity]` | `ConfigInvokeResponse` | The agent's configuration was submitted. |
+| `fileConsent/invoke` | `@app.on_file_consent` | `ActivityContext[FileConsentInvokeActivity]` | None | A file consent card was accepted or declined. Read `ctx.activity.value.action`. |
+| `actionableMessage/executeAction` | `@app.on_message_execute` | `ActivityContext[ExecuteActionInvokeActivity]` | None | An action on an Office 365 connector card was selected. |
+| `message/fetchTask` | `@app.on_message_fetch_task` | `ActivityContext[MessageFetchTaskInvokeActivity]` | `TaskModuleInvokeResponse` | A custom feedback form was requested. |
+| `message/submitAction` | `@app.on_message_submit` | `ActivityContext[MessageSubmitActionInvokeActivity]` | None | A message action was submitted. |
+| `message/submitAction` with `value.actionName`: `feedback` | `@app.on_message_submit_feedback` | `ActivityContext[MessageSubmitActionInvokeActivity]` | None | Feedback was submitted on an agent message. |
+| `handoff/action` | `@app.on_handoff_action` | `ActivityContext[HandoffActionInvokeActivity]` | None | A conversation was handed off to the agent. |
+| `suggestedActions/submit` | `@app.on_suggested_action_submit` (experimental) | `ActivityContext[SuggestedActionSubmitInvokeActivity]` | None | A suggested action was selected. |
+| `htmlwidget/calltool` | `@app.on_widget_call_tool` (experimental) | `ActivityContext[HtmlWidgetCallToolInvokeActivity]` | `HtmlWidgetCallToolResponse` | An HTML widget called a tool on the agent. |
+| `signin/tokenExchange` | `@app.on_signin_token_exchange` | `ActivityContext[SignInTokenExchangeInvokeActivity]` | `TokenExchangeInvokeResponseType` | Handled by the SDK. Your handler runs after the SDK's handling. |
+| `signin/verifyState` | `@app.on_signin_verify_state` | `ActivityContext[SignInVerifyStateInvokeActivity]` | None | Handled by the SDK. Your handler runs after the SDK's handling. |
+| `signin/failure` | `@app.on_signin_failure` | `ActivityContext[SignInFailureInvokeActivity]` | None | Handled by the SDK. Your handler runs after the SDK's handling. |
+
+#### Events without a dedicated handler
+
+| Activity | Handler that receives it |
+| --- | --- |
+| `conversationUpdate` with `channelData.eventType` of `channelShared`, `channelUnshared`, `channelMemberAdded`, `channelMemberRemoved`, `teamMemberAdded`, or `teamMemberRemoved` | `@app.on_conversation_update` |
+| `installationUpdate` with `action`: `upgrade` | `@app.on_installation_update` |
+| `installationUpdate` with `action` of `add-upgrade` or `remove-upgrade` | Not supported. The activity fails validation before routing, no handler runs, and the SDK responds with `500`. |
+| `endOfConversation`, `trace`, and `handoff` activities, and event or invoke `name` values not listed in the tables | Not supported. The activity fails validation before routing, no handler runs, and the SDK responds with `500`. |
+
+#### Handler behavior
+
+- When several handlers match one activity, they run in registration order, and each later handler runs only if the previous one calls `await ctx.next()`. For example, a channel creation matches both `@app.on_conversation_update` and `@app.on_channel_created`, but only the first one registered runs unless it calls `await ctx.next()`.
+- Use `@app.event("sign_in")` to run code after the SDK completes a sign-in, and `@app.event("error")` to handle errors.
 
 ::: zone-end
 
@@ -276,7 +545,7 @@ When the agent is installed in a team, `conversation.id` identifies the channel 
 
 ## Installation update event details
 
-Teams sends an activity with `type` of `installationUpdate` when an agent is installed in or uninstalled from a conversation thread. Use installation updates to send an introductory message when your agent is installed and to clean up user or conversation-thread data when it's uninstalled. This helps your app meet privacy and data-retention requirements.
+Teams sends an activity with `type` of `installationUpdate` when an agent is installed in or uninstalled from a conversation thread. Use installation updates to send an introductory message when appropriate and to clean up user or conversation-thread data when it's uninstalled. This helps your app meet privacy and data-retention requirements.
 
 Inspect `action` to determine the change.
 
@@ -286,12 +555,15 @@ Inspect `action` to determine the change.
 | `remove` | The agent was uninstalled from a conversation thread. |
 | `add-upgrade` | An app upgrade added the agent to the manifest. |
 | `remove-upgrade` | An app upgrade removed the agent from the manifest. |
+| `upgrade` | An app upgrade didn't add or remove the agent. |
 
-When an app is upgraded, Teams sends this event only if the upgrade adds or removes an agent from the manifest. Other app upgrades don't trigger an installation update event.
+When an app upgrade adds or removes an agent from the manifest, Teams sends `add-upgrade` or `remove-upgrade`. For other upgrades of an app installed in personal scope, Teams sends `upgrade`. In team scope, other upgrades don't trigger an installation update event.
 
 ### Install update event
 
-When an agent is installed in a team, `conversation.id` in both the conversation update and installation update activities identifies the channel selected during installation or the channel where installation occurred. Send your welcome message to this channel, where the user intends the agent to operate. If you explicitly need the General channel ID, use `channelData.team.id`.
+When an agent is installed in a team, `conversation.id` in both the conversation update and installation update activities identifies the channel selected during installation or the channel where installation occurred. If a welcome message is appropriate, send it to this channel, where the user intends the agent to operate. If you explicitly need the General channel ID, use `channelData.team.id`.
+
+Before sending an introductory message for an `installationUpdate/add` activity, check `channelData.settings.backgroundInstall`. When it's `true`, Teams performed the installation automatically, including some installations during group-chat-to-channel conversion. Suppress welcome messages and other onboarding behavior that's inappropriate for automatic installation. For guidance and examples, see [Welcome messages](how-to/conversations/send-proactive-messages.md#welcome-messages).
 
 The [installation payload](#installation-update-payload) also shows `channelData.settings.selectedChannel.id`, `channelData.channel`, `channelData.team`, tenant information, and the installation source.
 
