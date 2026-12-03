@@ -2,7 +2,7 @@
 title: Use threads in channels and one-on-one agent chats
 description: Learn why agents should use threads, identify incoming message placement, and send responses to the main conversation or a thread.
 ms.topic: how-to
-ms.date: 11/17/2026
+ms.date: 12/02/2026
 zone_pivot_groups: teams-sdk-languages
 ---
 
@@ -42,6 +42,8 @@ Use the following IDs from the incoming activity to identify a discussion and ch
 Both top-level messages (L1) and thread replies (L2) include `channelData.replyChain.id` when threading is supported. This field always identifies the top-level message at the root of the discussion.
 
 Before attempting a thread reply for an incoming activity, check that it provides `channelData.replyChain.id`. If the field is absent, don't attempt a thread reply for that activity.
+
+For later proactive replies, store the containing chat or channel ID and the root message ID. If an activity doesn't provide `replyChain`, use a root message ID you previously stored. Don't substitute a channel message's `conversation.id` ending in `;messageid=<root post id>` for the containing channel ID: the reply chain endpoint rejects that value.
 
 If your agent needs to handle these levels differently, see [Identify the incoming activity's level](#identify-the-incoming-activitys-level).
 
@@ -102,19 +104,39 @@ Take `chat_or_channel_id` from `channel_data.chat.id` or `channel_data.channel.i
 
 ::: zone-end
 
+### Context routing and failures
+
+The SDK uses the incoming activity's `channelData` to route responses, not a parsed conversation ID. It uses `conversation.conversationType` to distinguish a channel (`channel`) from a chat:
+
+- **Channel:** For an incoming `message`, the SDK sends a message response through the channel's reply chain route. If that request returns HTTP `404`, it retries through the incoming conversation, which already identifies the same channel thread. This fallback checks the HTTP status code, not a specific error code. Responses to other activity types go to the incoming conversation.
+- **One-on-one chat:** For an incoming activity classified as L2, the SDK sends a message response through the chat's reply chain route. For L1, it sends to the incoming conversation. A failed reply chain request propagates the error to the handler without sending through another route.
+- **Missing IDs:** If the root message ID or containing chat or channel ID is missing, the SDK sends to the incoming conversation instead of using the reply chain route. In a channel, that conversation can still identify the thread.
+
+These placement rules apply to message responses, not ordinary typing indicators. For streamed responses, see [Streaming in threads](../../streaming-ux.md#streaming-in-threads).
+
+In chats, the same rules apply to messages sent from edit, delete, reaction, card action, dialog, and feedback handlers. The SDK determines placement relative to the message the event acts on. See [Identify the incoming activity's level](#identify-the-incoming-activitys-level) for the fields used for each activity.
+
+Don't require `conversationType` to be `personal` before applying the chat rules. In one-on-one chats with agentic users, card actions and the `task/fetch` and `task/submit` invokes they open can arrive with `conversationType` set to `groupChat`. The SDK still uses `channelData` to place the response.
+
 ### Reply in a thread
 
 The following examples show how to send a thread reply (L2) in a chat. They assume you've initialized a Teams SDK app and use the app-level methods to explicitly reply in the thread. For channels, use the channel ID as indicated in the table above.
 
 When responding as an agentic user, app-level send and reply methods require you to pass the agentic identity explicitly, even when called inside an incoming activity handler. Context-level methods use the incoming activity's identity automatically. For more information, see [Receiving and sending messages as an Agentic User](../../../concepts/agentic-identity/receiving-sending-messages.md).
 
-App-level methods aren't tied to an incoming activity, so they need to know which service URL to send to. Use the service URL from the activity you're responding to. With a wrong or incomplete URL, a thread reply can post at the top level or return a 404.
+Without an explicit agentic identity, an app-level call uses the app's credentials. An agentic app can't acquire an app-only token, so the call fails with authentication error `AADSTS82001` and no message is sent.
+
+App-level methods aren't tied to an incoming activity, so they need to know which service URL to send to. Store and use the full service URL from the activity you're responding to, including its cloud segment, rather than rebuilding or trimming it. With a wrong or incomplete URL, a thread reply can post at the top level or return a 404.
+
+Unlike context-level sends in channels, app-level reply calls propagate failures to your code without falling back to another route.
 
 ::: zone pivot="teams-sdk-typescript"
 
 Use Teams SDK version 2.2 or later for these examples.
 
 Configure the app's `serviceUrl` with the destination's full service URL before using app-level methods. The `serviceUrl` you set applies to every `app.send` and `app.reply` call on that app, whichever conversation they target. To send to a destination with a different service URL, you need a separate `App` instance.
+
+These methods don't accept a per-call service URL. If the app's `serviceUrl` option isn't set, they use `SERVICE_URL`, then `https://smba.trafficmanager.net/teams`. Context-level responses instead use the incoming activity's service URL.
 
 ```typescript
 import { getAgenticIdentity } from '@microsoft/teams.api';
@@ -186,7 +208,7 @@ await app.SendAsync(
     cancellationToken: cancellationToken);
 ```
 
-Without an explicit `serviceUrl`, C# app-level sends use the last inbound activity's service URL; they throw until the app has received an activity.
+Without an explicit `serviceUrl`, C# app-level sends use the last inbound activity's service URL. They throw `InvalidOperationException` until the app has received an activity. Context-level responses use the current incoming activity's service URL.
 
 ::: zone-end
 
@@ -227,7 +249,35 @@ await app.send(
 )
 ```
 
-Without an explicit `service_url`, Python app-level sends use the app's configured URL, then `SERVICE_URL`, then `https://smba.trafficmanager.net/teams`.
+Without an explicit `service_url`, Python app-level sends use the app's `service_url` option, then `SERVICE_URL`, then `https://smba.trafficmanager.net/teams`. Context-level responses use the incoming activity's service URL.
+
+::: zone-end
+
+### Lower-level reply APIs and experimental status
+
+The API client's reply-to-activity operation sends through the activities route of the supplied conversation. It doesn't select a reply chain. To select a thread directly with a lower-level client, use its reply chain operation with the containing chat or channel ID and root message ID. This operation doesn't fall back to another route on failure.
+
+::: zone pivot="teams-sdk-csharp"
+
+`Api.Conversations.ReplyToActivityAsync()` is a conversation-level send. Use `Api.Conversations.CreateReplyChainActivityAsync()` to select a reply chain.
+
+`ConversationApiClient.CreateReplyChainActivityAsync`, `CreateTargetedReplyChainActivityAsync`, and the core client's `SendReplyChainActivityAsync` have the `[Experimental("ExperimentalTeamsThreading")]` attribute. Calling them directly produces the `ExperimentalTeamsThreading` compiler diagnostic unless you suppress it, for example with `#pragma warning disable ExperimentalTeamsThreading`. `TeamsChannelData.Chat` and `TeamsChannelData.ReplyChain`, and their `ChatInfo` and `ReplyChainInfo` types, are marked experimental only in XML documentation. Context-level `SendAsync` and `ReplyAsync`, and app-level `ReplyAsync`, aren't marked experimental.
+
+::: zone-end
+
+::: zone pivot="teams-sdk-typescript"
+
+`api.conversations.replyToActivity()` is a conversation-level send. Use `api.conversations.createReplyChainActivity()` to select a reply chain.
+
+The API reference uses `@experimental` with diagnostic `ExperimentalTeamsThreading` for `channelData.chat`, `channelData.replyChain`, `channelData.source`, `createReplyChainActivity`, `createTargetedReplyChainActivity`, the `ConversationActivityClient` methods `createReplyChain` and `createTargetedReplyChain`, `ActivitySenderOptions.replyChainId`, and `StreamOptions`. These markers don't produce compiler or runtime warnings. Context-level `send` and `reply`, and app-level `app.reply`, aren't marked experimental.
+
+::: zone-end
+
+::: zone pivot="teams-sdk-python"
+
+`api.conversations.reply_to_activity()` is a conversation-level send. Use `api.conversations.create_reply_chain_activity()` to select a reply chain.
+
+The docstrings use `Diagnostic: ExperimentalTeamsThreading` for `channel_data.chat`, `channel_data.reply_chain`, `channel_data.source`, `create_reply_chain_activity`, `create_targeted_reply_chain_activity`, `StreamOptions`, and `StreamReplyChain`. The type markers don't produce runtime warnings. The two client methods also have the `@experimental` decorator, so direct calls emit `ExperimentalWarning`. Context-level `send` and `reply`, and app-level `app.reply`, aren't marked experimental and don't warn.
 
 ::: zone-end
 
@@ -302,12 +352,14 @@ To classify an activity as L2, `channelData.replyChain.id` (the root message ID)
 | Incoming activity | Additional condition for L2 |
 | --- | --- |
 | User-typed `message`, `messageUpdate`, or `messageDelete` | `activity.id` differs from the root message ID. |
-| `messageReaction` activity | `replyToId` differs from the root message ID. |
-| Card button response sent as a `message` with `channelData.source` | `replyToId` differs from the root message ID. |
-| Message-action `invoke` with `value.messagePayload` | `value.messagePayload.id` differs from the root message ID. |
-| Other `invoke` with `replyToId` | `replyToId` differs from the root message ID. |
+| `messageReaction` activity | `replyToId` is a plain numeric message ID other than `0` and differs from the root message ID. |
+| Card button response (`messageBack` or `Action.Submit`) sent as a `message` with `channelData.source` | `replyToId` is a plain numeric message ID other than `0` and differs from the root message ID. |
+| Message-action `invoke` with `value.messagePayload` | `value.messagePayload.id` is a plain numeric message ID other than `0` and differs from the root message ID. |
+| Other `invoke` with `replyToId`, including `adaptiveCard/action`, `task/fetch`, `task/submit`, and `message/submitAction` | `replyToId` is a plain numeric message ID other than `0` and differs from the root message ID. |
 | `invoke` with neither `value.messagePayload` nor `replyToId` | No additional condition. |
 | Other activity types, such as `installationUpdate` or `conversationUpdate` | Never classified as L2. |
+
+For reactions, card buttons, and invokes that refer to a message, the compared ID identifies the message being acted on. If that message is L1, a context-level response stays at L1. If it's L2, the response goes into the thread. A nonnumeric `replyToId`, such as an encrypted ID, doesn't classify the activity as L2.
 
 ## See also
 

@@ -5,7 +5,7 @@ ms.topic: article
 ms.localizationpriority: medium
 ms.author: nickwalk
 ms.reviewer: nickwalk
-ms.date: 09/28/2026
+ms.date: 12/02/2026
 zone_pivot_groups: teams-sdk-languages
 ---
 
@@ -1124,9 +1124,13 @@ async def handle_message(ctx: ActivityContext[MessageActivity]):
 
 ### Send quoted replies
 
+Automatic quoting requires the incoming activity's `id` to be a plain numeric message ID, as it is for messages, edits, and deletes. If the ID has another format, such as `f:<guid>` on a card action or invoke, the reply is sent without a quote, using the same placement as a context-level send.
+
+To quote from a card action or invoke handler, explicitly quote the message containing the card using its `replyToId` (`reply_to_id` in Python). Use `QuoteAsync()` in C# SDK 2.1 or later (`Quote()` in SDK 2.0), or `quote()` in TypeScript and Python. Quoting and thread placement are separate. See [Use threads in channels and one-on-one agent chats](how-to/conversations/agent-chat-threads.md).
+
 ::: zone pivot="teams-sdk-csharp"
 
-When your agent calls `Reply()`, the SDK automatically stamps a quoted reply entity referencing the inbound message. The reply will appear as a quoted reply in Teams.
+When your agent calls `ReplyAsync()` in SDK 2.1 or later (`Reply()` in SDK 2.0), the SDK adds a quoted reply entity referencing the inbound message if its ID meets the requirements above. The reply appears as a quoted reply in Teams.
 
 # [C# SDK v2.1](#tab/dotnet-v2-1)
 
@@ -1150,7 +1154,7 @@ app.OnMessage(async context =>
 
 ---
 
-To quote a different message in the same conversation (not the inbound message), use the `Quote()` method with the message ID you want to quote.
+To quote a different message in the same conversation (not the inbound message), use `QuoteAsync()` in SDK 2.1 or later (`Quote()` in SDK 2.0) with the message ID you want to quote.
 
 # [C# SDK v2.1](#tab/dotnet-v2-1)
 
@@ -1178,7 +1182,7 @@ app.OnMessage(async context =>
 
 ::: zone pivot="teams-sdk-typescript"
 
-When your agent calls `reply()`, the SDK automatically stamps a quoted reply entity referencing the inbound message. The reply will appear as a quoted reply in Teams.
+When your agent calls `reply()`, the SDK adds a quoted reply entity referencing the inbound message if its ID meets the requirements above. The reply appears as a quoted reply in Teams.
 
 ```typescript
 app.on("message", async ({ reply }) => {
@@ -1201,7 +1205,7 @@ app.on("message", async ({ quote }) => {
 
 ::: zone pivot="teams-sdk-python"
 
-When your agent calls `reply()`, the SDK automatically stamps a quoted reply entity referencing the inbound message. The reply will appear as a quoted reply in Teams.
+When your agent calls `reply()`, the SDK adds a quoted reply entity referencing the inbound message if its ID meets the requirements above. The reply appears as a quoted reply in Teams.
 
 ```python
 @app.on_message
