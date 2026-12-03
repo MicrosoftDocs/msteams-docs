@@ -99,6 +99,8 @@ To continue an existing discussion in a channel or in a chat that supports threa
 
 The following code shows how to send proactive messages using the Teams SDK (Teams AI Library):
 
+The installation handlers store the conversation ID but skip the welcome message and onboarding reminder when Teams installs the agent automatically. The .NET examples read `backgroundInstall` from the settings extension properties, and the Python example reads it from `model_extra`, because those SDK settings models don't declare a dedicated property.
+
 # [C# SDK v2.1](#tab/dotnet)
 
 ```csharp
@@ -111,6 +113,16 @@ var conversations = new ConcurrentDictionary<string, (string ConversationId, Uri
 teams.OnInstall(async (context, cancellationToken) =>
 {
     conversations[context.Activity.From.AadObjectId!] = (context.Activity.Conversation.Id, context.Activity.ServiceUrl);
+    if (context.Activity.ChannelData?.Settings?.Properties
+        .TryGetValue("backgroundInstall", out var backgroundInstall) == true
+        && backgroundInstall is System.Text.Json.JsonElement
+        {
+            ValueKind: System.Text.Json.JsonValueKind.True
+        })
+    {
+        return;
+    }
+
     await context.SendAsync("Hi! I am going to remind you to say something to me soon!", cancellationToken);
     notificationQueue.AddReminder(context.Activity.From.AadObjectId!, SendProactiveAsync, 10_000);
 });
@@ -134,6 +146,16 @@ async Task SendProactiveAsync(string userId)
 teams.OnInstall(async (context, cancellationToken) =>
 {
     context.Storage.Set(context.Activity.From.AadObjectId!, context.Activity.Conversation.Id);
+    if (context.Activity.ChannelData?.Settings?.Properties
+        .TryGetValue("backgroundInstall", out var backgroundInstall) == true
+        && backgroundInstall is System.Text.Json.JsonElement
+        {
+            ValueKind: System.Text.Json.JsonValueKind.True
+        })
+    {
+        return;
+    }
+
     await context.Send("Hi! I am going to remind you to say something to me soon!", cancellationToken);
     notificationQueue.AddReminder(context.Activity.From.AadObjectId!, Notifications.SendProactive, 10_000);
 });
@@ -169,6 +191,10 @@ app.on("install.add", async ({ activity, send }) => {
       serviceUrl: activity.serviceUrl,
     },
   );
+  if (activity.channelData?.settings?.backgroundInstall === true) {
+    return;
+  }
+
   await send("Hi! I am going to remind you to say something to me soon!");
   notificationQueue.addReminder(
     activity.from.aadObjectId!,
@@ -200,6 +226,10 @@ storage = dict[str, str]()
 @app.on_install_add
 async def handle_install_add(ctx: ActivityContext[InstalledActivity]):
     storage[ctx.activity.from_.aad_object_id] = ctx.activity.conversation.id
+    settings = ctx.activity.channel_data.settings if ctx.activity.channel_data else None
+    if settings and (settings.model_extra or {}).get("backgroundInstall") is True:
+        return
+
     await ctx.send("Hi! I am going to remind you to say something to me soon!")
     notification_queue.add_reminder(ctx.activity.from_.aad_object_id, send_proactive_notification, 60000)
 
@@ -267,19 +297,19 @@ Pass the URL on each app-level call that needs it; these methods don't retain in
 
 ## Best practices for proactive messaging
 
-Sending proactive messages to the users is an effective way to communicate with your users. However, from the user's perspective, the message appears unprompted. If there's a welcome message, it marks their first interaction with your app. It's important to use this functionality and provide the complete information to the user to understand the purpose of this message.
+Sending proactive messages to the users is an effective way to communicate with your users. However, from the user's perspective, the message appears unprompted. A welcome message might be their first interaction with your app. It's important to explain why users are receiving the message.
 
 ### Welcome messages
 
-When proactive messaging is used to send a welcome message to a user, there's no context for why the user receives the message. Also, this is the first interaction of the user with your app. It's an opportunity to create a good first impression. A good user experience ensures better adoption of the app. Poor welcome messages can lead the users to block your app. Write a clear welcome message and iterate on the welcome message if it isn't having the desired effect.
+When proactive messaging is used to send a welcome message to a user, there's no context for why the user receives the message. If it's their first interaction with your app, it's an opportunity to create a good first impression. A good user experience ensures better adoption of the app. Poor welcome messages can lead the users to block your app. Write a clear welcome message and iterate on the welcome message if it isn't having the desired effect.
+
+An installation or membership event doesn't always represent a first interaction. Suppress welcome messages and repeated onboarding when `channelData.settings.backgroundInstall` is `true` in an `installationUpdate/add` activity, or when users are continuing an existing conversation with your agent.
 
 A good welcome message can include the following information:
 
-- Reason for the message - It must be clear to the user why they're receiving the message. If your agent was installed in a channel and you sent a welcome message to all users, then let them know what channel it was installed in and who installed it.
-
-- Your offer - Users must be able to identify what they can do with your app and what value can you bring to them.
-
-- Next steps - Users should understand the next steps. For example, invite users to try out a command or interact with your app.
+- Reason for the message: It must be clear to the user why they're receiving the message. If your agent was installed in a channel and you sent a welcome message to all users, then let them know what channel it was installed in and who installed it.
+- Your offer: Users must be able to identify what they can do with your app and what value you can bring to them.
+- Next steps: Users should understand the next steps. For example, invite users to try out a command or interact with your app.
 
 ### Notification messages
 

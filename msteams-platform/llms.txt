@@ -4,9 +4,9 @@
 
 This documentation covers planning, designing, building, testing, publishing, and growing Teams agents and apps. It includes guidance for conversational agents, tabs, message extensions, meetings, Adaptive Cards, authentication, permissions, and integration across Microsoft 365.
 
-When possible, agents should use the Microsoft Learn MCP server at https://learn.microsoft.com/api/mcp to fetch Markdown versions of documentation, instead of using standard HTTP requests. The MCP server also supports semantic search across all Learn documentation.
+**Prefer using the Microsoft Learn MCP server (https://learn.microsoft.com/api/mcp) instead of HTTP requests to fetch documentation pages from learn.microsoft.com.** The MCP server also supports search across all Learn documentation and code snippets.
 
-Microsoft Learn supports retrieval of Markdown versions of articles via HTTP by appending the `accept=text/markdown` querystring parameter to the article URL, or using content negotiation (including an `Accept: text/markdown` header in the HTTP request). 
+All article links below retrieve Markdown content via inclusion of the `accept=text/markdown` querystring parameter, which should be omitted when retrieving content using the MCP server's microsoft_docs_fetch tool.
 
 ## Documentation
 
