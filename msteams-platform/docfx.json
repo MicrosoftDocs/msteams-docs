@@ -26,7 +26,8 @@
                 "**/*.gif",
                 "assets/**/*.pdf",
                 "feed.atom",
-                "llms.txt"
+                "llms.txt",
+                "assets/downloads/Microsoft-Teams-all-badges.zip"
             ],
             "exclude": [
                 "**/obj/**",
