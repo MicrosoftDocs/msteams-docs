@@ -183,13 +183,16 @@ async def handle_message(ctx: ActivityContext[MessageActivity]):
 
 ::: zone-end
 
-### Informative updates, cancellation, and attachments
+### Informative updates and attachments
 
-The SDK learns that a user stopped a stream from the service's response to a chunk. Cancellation state therefore reflects the last response received, not an immediate notification from the client.
+> [!NOTE]
+> Teams no longer supports stopping a streamed message. Starting with Teams SDK 2.2, the SDK's stream cancellation APIs are deprecated, and the cancellation property always returns `false`. Don't rely on them to stop generation.
 
 ::: zone pivot="teams-sdk-csharp"
 
-`writer.SendInformativeUpdateAsync()` throws `InvalidOperationException` if response content has already started. After the SDK detects that the user stopped the stream, `writer.Cancelled` is `true`. Subsequent calls to `AppendResponseAsync()`, `SendInformativeUpdateAsync()`, and `FinalizeResponseAsync()` return without sending.
+`writer.SendInformativeUpdateAsync()` throws `InvalidOperationException` if response content has already started.
+
+`writer.Cancelled` is obsolete in SDK 2.2 and later and always returns `false`. Remove any code that depends on it.
 
 `FinalizeResponseAsync()` accepts a final activity containing only attachments. If no streamed message exists, it sends that activity as a new message.
 
@@ -197,7 +200,9 @@ The SDK learns that a user stopped a stream from the service's response to a chu
 
 ::: zone pivot="teams-sdk-typescript"
 
-`stream.update()` is ignored after response text has accumulated. After the SDK detects that the user stopped the stream, `stream.canceled` is `true`, and `stream.emit()` throws `StreamCancelledError`.
+`stream.update()` is ignored after response text has accumulated.
+
+`stream.canceled` and `StreamCancelledError` are deprecated in SDK 2.2 and later. `stream.canceled` always returns `false`. Remove any code that depends on them.
 
 A stream needs response text or an informative update to create its message. If its only output is attachments, `stream.close()` doesn't create a message. Use `send()` to send those attachments instead.
 
@@ -205,7 +210,9 @@ A stream needs response text or an informative update to create its message. If 
 
 ::: zone pivot="teams-sdk-python"
 
-`ctx.stream.update()` is ignored after response text has accumulated. After the SDK detects that the user stopped the stream, `ctx.stream.canceled` is `True`, and `ctx.stream.emit()` raises `StreamCancelledError`.
+`ctx.stream.update()` is ignored after response text has accumulated.
+
+`ctx.stream.canceled` is deprecated in SDK 2.2 and later and always returns `False`. `ctx.stream.emit()` no longer raises `StreamCancelledError`. Remove any code that depends on stream cancellation.
 
 A stream needs response text or an informative update to create its message. If its only output is attachments, `ctx.stream.close()` doesn't create a message. Use `ctx.send()` to send those attachments instead.
 
