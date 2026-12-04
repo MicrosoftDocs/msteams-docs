@@ -1,7 +1,7 @@
 ---
 title: Send and receive inline images
 description: Learn how agents receive and send inline images in Microsoft Teams with Teams SDK.
-ms.date: 10/13/2026
+ms.date: 12/04/2026
 author: nickwalkmsft
 ms.author: nickwalk
 ms.reviewer: nickwalk
@@ -181,6 +181,8 @@ Process the bytes directly when possible. Convert them to base64 only when a dow
 ### Send an inline image
 
 An outbound inline image uses an image MIME type in `ContentType` and either a reachable HTTPS URL or a base64 data URI in `ContentUrl`. Sending doesn't upload the image to OneDrive or SharePoint and requires no Graph permission or user sign-in.
+
+Sending inline images works in personal chats, group chats, and channels, unlike [receiving document files as a traditional bot](bots-filesv4.md#conversation-scope-support), which is limited to personal chats.
 
 Choose a hosted URL for externally available images or base64 data for small images held by your app, then create the corresponding outgoing message attachment. Teams supports inline images with the following limits:
 

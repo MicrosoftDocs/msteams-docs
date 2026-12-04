@@ -1072,6 +1072,66 @@
   - name: Teams SDK for Python
     href: /python/api/msteams-sdk-python
     displayName: Reference
+  - name: Teams Developer CLI
+    items:
+    - name: Overview and setup
+      href: reference/teams-developer-cli/index.md
+    - name: Command reference
+      href: reference/teams-developer-cli/command-reference.md
+    - name: teams login
+      href: reference/teams-developer-cli/login.md
+    - name: teams logout
+      href: reference/teams-developer-cli/logout.md
+    - name: teams status
+      href: reference/teams-developer-cli/status.md
+    - name: teams feedback
+      href: reference/teams-developer-cli/feedback.md
+    - name: teams app
+      items:
+      - name: Commands
+        href: reference/teams-developer-cli/app.md
+      - name: manifest
+        href: reference/teams-developer-cli/app-manifest.md
+      - name: package
+        href: reference/teams-developer-cli/app-package.md
+      - name: bot
+        href: reference/teams-developer-cli/app-bot.md
+      - name: rsc
+        href: reference/teams-developer-cli/app-rsc.md
+      - name: auth
+        items:
+        - name: Commands
+          href: reference/teams-developer-cli/app-auth.md
+        - name: secret
+          href: reference/teams-developer-cli/app-auth-secret.md
+    - name: teams agent
+      items:
+      - name: Commands
+        href: reference/teams-developer-cli/agent.md
+      - name: blueprint
+        items:
+        - name: Commands
+          href: reference/teams-developer-cli/agent-blueprint.md
+        - name: permissions
+          href: reference/teams-developer-cli/agent-blueprint-permissions.md
+      - name: user
+        items:
+        - name: Commands
+          href: reference/teams-developer-cli/agent-user.md
+        - name: permissions
+          href: reference/teams-developer-cli/agent-user-permissions.md
+    - name: teams project
+      items:
+      - name: Commands
+        href: reference/teams-developer-cli/project.md
+      - name: new
+        href: reference/teams-developer-cli/project-new.md
+    - name: teams config
+      items:
+      - name: Commands
+        href: reference/teams-developer-cli/config.md
+    - name: teams self-update
+      href: reference/teams-developer-cli/self-update.md
   - name: Live Share SDK and TeamsJS
     href: /javascript/api/overview/msteams-client
     displayName: Reference, TeamsJS, client
