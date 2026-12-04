@@ -34,7 +34,7 @@ Here are some use cases for fetching AI-generated insights using Meeting AI Insi
 
 | Use case | Scenario | Integration | Impact |
 |---|---|---|---|
-| Autogenerate meeting summaries for CRM updates | A sales team conducts regular customer meetings over Teams. After each call, they need to log meeting summaries and follow-ups in their CRM. | You can have a backend service [subscribe to change notifications for AI insights](#get-notified-when-meeting-ai-insights-are-available) and use Microsoft Graph APIs to fetch post-meeting insights as soon as they're available. The service extracts summaries and action items, and maps them to specific fields in the company's CRM records. Optionally, the integration can include a Teams message card confirming the update. | - Saves time for sales representatives by eliminating manual entry.<br>- Ensures consistent capture of key details across all customer interactions. |
+| Autogenerate meeting summaries for CRM updates | A sales team conducts regular customer meetings over Teams. After each meeting, they need to log meeting summaries and follow-ups in their CRM system. | You can use a backend service [subscribe to change notifications for AI insights](#get-notified-when-meeting-ai-insights-are-available) and use Microsoft Graph APIs to fetch post-meeting insights as soon as they're available. The service extracts summaries and action items, and maps them to specific fields in the company's CRM records. Optionally, the integration can include a Teams message card confirming the update. | - Saves time for sales representatives by eliminating manual entry.<br>- Ensures consistent capture of key details across all customer interactions. |
 | Capture post-meeting knowledge in a project management app | Product and engineering teams hold regular meetings to make design and feature decisions. Team members often forget to document what was discussed and agreed upon. | You can use a bot or a background job to query the Graph API for concluded meetings owned by product leads. The API fetches insights and uses natural language processing (NLP) to classify them, such as decisions, tasks, or risk items. These classifications are converted into tasks or notes in Azure DevOps, Jira, or Notion and assigned to the correct stakeholders using Graph user identities. | - Prevents information loss.<br>- Automatically bridges the gap between conversation and task tracking.<br>- Promotes alignment and accountability. |
 | Generate executive briefings for strategic meetings | Executives participate in multiple high-level meetings across functions such as finance, operations, or board reviews. They need quick, reliable summaries to stay up-to-date and take action. | You can create a digital assistant to call the Graph API after the designated executive meetings conclude to retrieve insights, prioritize key decisions and blockers, and format them into a concise daily briefing card. This card is posted to the executive's Teams chat or sent as a morning email summary. The integration can optionally highlight recurring themes using keyword clustering across meetings. | - Improves executive focus and decision velocity.<br>- Reduces reliance on manual note-taking and follow-ups. Enables faster cross-functional awareness. |
 
@@ -182,7 +182,7 @@ You can use the following types of change notification for AI insights:
 | User-scoped | An AI insight is available for any online meeting that a specific user is part of. | `copilot/users/{userId}/onlineMeetings/getAllAiInsights` |
 | Meeting-scoped | An AI insight is available for a specific online meeting. | `copilot/users/{userId}/onlineMeetings/{onlineMeetingId}/aiInsights` |
 
-An app can have one user-scoped subscription for each user, and one meeting-scoped subscription for each user and meeting combination. For more information about subscription quotas, see [supported resources](/graph/change-notifications-overview#supported-resources).
+An app can have one user-scoped subscription for each user and one meeting-scoped subscription for each combination of user and meeting. For more information about subscription quotas, see [supported resources](/graph/change-notifications-overview#supported-resources).
 
 AI insight subscriptions support the following types of notifications:
 
@@ -194,9 +194,9 @@ For subscription requirements, permissions, example requests, and notification p
 ### Best practices for AI insight notifications
 
 * Your app might receive more than one notification for the same AI insight object. Use the `id` in `resourceData` to identify and ignore duplicate notifications.
-* A meeting can have more than one AI insight object, because each transcript of the meeting creates an AI insight object. Your app receives a notification for each AI insight object.
-* Respond to each notification with a `2xx` status code as soon as possible, and process the notification asynchronously. For more information, see [receive notifications](/graph/change-notifications-delivery-webhooks#receive-notifications).
-* Renew your subscription before it expires, and handle lifecycle notifications to avoid missing notifications.
+* A meeting can have more than one AI insight object, because each meeting transcript has an associated AI insight object. Your app receives a notification for each AI insight object.
+* Respond to each notification with a `2xx` status code as soon as possible and process the notification asynchronously. For more information, see [receive notifications](/graph/change-notifications-delivery-webhooks#receive-notifications).
+* Renew your subscription before it expires and handle lifecycle notifications to avoid missing notifications.
 
 ## Limitations
 
