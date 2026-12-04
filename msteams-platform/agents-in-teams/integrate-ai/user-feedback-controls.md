@@ -3,7 +3,7 @@ title: Add User Feedback Controls to Agent Messages
 description: Learn how to add and handle user feedback controls in agent messages using Teams SDK.
 ms.topic: article
 ms.localizationpriority: medium
-ms.date: 09/26/2026
+ms.date: 12/02/2026
 zone_pivot_groups: teams-sdk-languages
 ---
 
@@ -82,6 +82,8 @@ ctx.stream.emit(reply)
 ## Handle feedback
 
 User feedback is sent to your agent via an invoke flow. The Teams platform does not aggregate or process user feedback - you must implement feedback handling in your agent's runtime.
+
+A message sent through the context from a feedback handler is placed relative to the message carrying the feedback buttons. In a one-on-one chat, a response to feedback on an in-thread message goes into that thread. A response to feedback on a top-level message stays at the top level. See [Context routing and failures](../../bots/how-to/conversations/agent-chat-threads.md#context-routing-and-failures).
 
 ::: zone pivot="teams-sdk-python"
 

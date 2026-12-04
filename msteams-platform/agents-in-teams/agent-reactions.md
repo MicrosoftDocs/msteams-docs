@@ -3,7 +3,7 @@ title: Build Agents that Use Emoji Reactions in Teams Chat
 description: Reactions are emoji markers on messages in Teams chat. Learn how to make an agent that adds, removes, and listens reactions with practical code examples.
 #customer intent: As a Teams agent developer, I want to add emoji reactions to chat messages so that my agent can acknowledge messages without interrupting the conversation.
 ms.localizationpriority: high
-ms.date: 11/23/2026
+ms.date: 12/02/2026
 author: nickwalkmsft
 ms.author: nickwalk
 ms.reviewer: nickwalk
@@ -161,6 +161,10 @@ In particular, rate limiting exceptions (`429 Too Many Requests`) can be more co
 Reaction operations fail if the target message is deleted or the agent is removed from the conversation, and shouldn't be retried.
 
 ## Listen for reaction events
+
+In one-on-one chats and channels, the agent receives reaction events only for messages it sent, not for messages sent by other participants. The activity's `replyToId` (`ReplyToId` in C#, `reply_to_id` in Python) identifies the reacted message. Reaction data is carried in `reactionsAdded` and `reactionsRemoved` (`ReactionsAdded` and `ReactionsRemoved` in C#, `reactions_added` and `reactions_removed` in Python).
+
+A message sent through the context from a reaction handler is placed relative to the reacted message. In a one-on-one chat, it goes into that message's thread if the reacted message is in-thread. Otherwise, it stays at the top level. See [Context routing and failures](../bots/how-to/conversations/agent-chat-threads.md#context-routing-and-failures).
 
 ::: zone pivot="teams-sdk-typescript"
 
