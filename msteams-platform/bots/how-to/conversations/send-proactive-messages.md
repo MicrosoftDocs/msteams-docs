@@ -172,7 +172,7 @@ You can use the Graph API to proactively install your app for your users. Cache 
 
 You can only install apps that are in your organizational app catalog or the Microsoft Teams Store.
 
-See [install apps for users](/graph/api/userteamwork-post-installedapps) in the Graph documentation and [proactive agent installation and messaging in Teams with Graph](../../../graph-api/proactive-bots-and-messages/graph-proactive-bots-and-messages.md).
+For app requirements and installation steps, see [Install apps using Microsoft Graph](/microsoftteams/install-teams-apps#install-apps-using-microsoft-graph). For API permissions and request details, see [Install app for user](/graph/api/userteamwork-post-installedapps) and [Add app to team](/graph/api/team-post-installedapps).
 
 ### Examples
 
