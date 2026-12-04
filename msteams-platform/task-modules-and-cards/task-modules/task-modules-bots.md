@@ -3,7 +3,7 @@ title: Use dialogs in Microsoft Teams bots
 description: Learn how to use dialogs with Microsoft Teams bots using the Teams SDK, invoke and submit dialogs with Adaptive Cards, and respond to dialog events.
 ms.localizationpriority: medium
 ms.topic: how-to
-ms.date: 04/10/2026
+ms.date: 12/02/2026
 ---
 
 # Use dialogs with bots
@@ -66,6 +66,8 @@ When the user finishes with the dialog, the result is submitted back to your app
 ## Handle dialog submit events
 
 When the user submits a dialog, the bot receives a `task/submit` invoke message. You have several options when responding:
+
+A separate chat message sent through the Teams SDK context from the submission handler follows the placement of the card whose button opened the dialog. In a one-on-one chat, a message sent for a card inside a thread goes into that thread. For a top-level card, it stays at the top level. This routing applies to chat messages, not the dialog response types below. See [Context routing and failures](../../bots/how-to/conversations/agent-chat-threads.md#context-routing-and-failures).
 
 | Response type | Scenario |
 |---|---|

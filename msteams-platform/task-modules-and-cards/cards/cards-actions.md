@@ -3,7 +3,7 @@ title: Adaptive Card actions in Teams SDK
 description: Learn about Adaptive Card action types such as Action.Execute, Action.OpenUrl, Action.ShowCard, and Action.ToggleVisibility, and how to handle card actions using the Teams SDK.
 ms.localizationpriority: medium
 ms.topic: article
-ms.date: 06/10/2026
+ms.date: 12/02/2026
 ---
 
 <!-- markdownlint-disable MD024 -->
@@ -26,6 +26,12 @@ The Teams SDK provides builder helpers and server-side handlers that simplify wo
 
 > [!NOTE]
 > For complete reference on action types, see the [Adaptive Cards documentation](https://adaptivecards.microsoft.com/?topic=Action.Execute).
+
+## Respond from a card action handler
+
+A message sent through the Teams SDK context from an `Action.Execute` or `Action.Submit` handler is placed relative to the card the user selected. In a one-on-one chat, a response to a card inside a thread goes into that thread. A response to a top-level card stays at the top level.
+
+In a channel, a card action arriving as a `message`, such as `Action.Submit`, routes the response through the thread's reply chain. Responses to other card action activity types go to the incoming conversation. For the routing rules and message ID requirements, see [Context routing and failures](../../bots/how-to/conversations/agent-chat-threads.md#context-routing-and-failures) and [Identify the incoming activity's level](../../bots/how-to/conversations/agent-chat-threads.md#identify-the-incoming-activitys-level).
 
 ## Create actions with the SDK
 
