@@ -1,7 +1,7 @@
 ---
 title: Send and receive files
 description: Learn how agents send and receive files in Microsoft Teams using Teams SDK and Microsoft Graph.
-ms.date: 11/20/2026
+ms.date: 12/04/2026
 author: nickwalkmsft
 ms.author: nickwalk
 ms.reviewer: nickwalk
@@ -19,7 +19,7 @@ zone_pivot_groups: teams-sdk-languages
 
 Agents can receive, read, and send documents in Microsoft Teams conversations. Teams stores these files in OneDrive or SharePoint and displays them as file cards or stored items.
 
-Use Teams SDK to receive files in personal chats and send files through bot file consent. Use Microsoft Graph when your agent must work with stored files across personal chats, group chats, and channels. For images that render directly in a conversation, see [Send and receive inline images](agents-inline-images.md).
+Use Teams SDK to receive files in personal chats and, for agentic users, in group chats and channels. Traditional bots can send files through bot file consent in personal chats. Use Microsoft Graph when your agent must work directly with stored files across conversation scopes. For images that render directly in a conversation, see [Send and receive inline images](agents-inline-images.md).
 
 > [!IMPORTANT]
 >
@@ -30,7 +30,7 @@ Use Teams SDK to receive files in personal chats and send files through bot file
 
 Understand how users exchange documents with an agent so you can provide clear prompts, consent requests, and confirmations. Users can:
 
-* Attach a document to a personal chat with an agent.
+* Attach a document to a personal chat with an agent, or @mention an agentic user in a group chat or channel message containing a file.
 * Review and accept or decline a file that an agent offers.
 * Open a successfully uploaded file from its file card.
 * Work with stored OneDrive or SharePoint files across supported conversation scopes.
@@ -44,6 +44,7 @@ Choose a file API based on the app identity, direction, and conversation scope. 
 | Requirement | Recommended approach |
 | --- | --- |
 | Receive and read a document in a personal chat | Teams SDK file accessor |
+| Receive and read a document as an agentic user in a group chat or channel | Teams SDK file accessor |
 | Send or retrieve stored files across conversation scopes | Microsoft Graph |
 | Send a document from a bot in a personal chat | Teams SDK file consent |
 
@@ -51,13 +52,14 @@ The Teams SDK file accessor filters the activity attachment collection and expos
 
 | Operation | Personal chat | Group chat | Channel | Requirement |
 | --- | --- | --- | --- | --- |
-| Receive files with the Teams SDK file accessor | Supported | Not explicitly supported | Not explicitly supported | Agentic users: Graph file permissions<br>Bots: [Bot file authentication requirements](#authenticate-bot-file-requests) |
+| Receive files as an agentic user with the Teams SDK file accessor | Supported | Supported | Supported | Graph file permissions and access to the item. See [Conversation scope support](#conversation-scope-support). |
+| Receive files as a traditional bot with the Teams SDK file accessor | Supported | Not supported | Not supported | [Bot file authentication requirements](#authenticate-bot-file-requests) |
 | Send or retrieve files with Graph | Supported | Supported | Supported | Configure permissions for the storage location, API, calling identity, and access model. |
 | Send files with bot file consent | Supported | Not supported | Not supported | Set `supportsFiles` to `true` on the bot entry and meet the [bot file authentication requirements](#authenticate-bot-file-requests). |
 
 ## Receive files
 
-Receive document files that users attach to personal chats so your agent can inspect or process their content. Configure file access first, then use the Teams SDK file accessor to list and read each received file.
+Receive document files that users attach to personal chats, or deliver to an agentic user in group chats and channels, so your agent can inspect or process their content. Configure file access first, then use the Teams SDK file accessor to list and read each received file.
 
 ### Configure file support
 
@@ -112,7 +114,7 @@ You can build and publish a bot that sends and receives files now. Add the RSC p
 
 ### Access received files and metadata
 
-When a user attaches a document in a personal chat, Teams stores it in OneDrive or SharePoint. The message activity contains file metadata, and the Teams SDK file accessor provides lazy access to the file bytes.
+When a user attaches a document in a supported conversation scope, Teams stores it in OneDrive or SharePoint. The message activity contains file metadata, and the Teams SDK file accessor provides lazy access to the file bytes. Delivery and download support depend on the app identity and [conversation scope](#conversation-scope-support).
 
 ::: zone pivot="teams-sdk-csharp"
 
@@ -412,7 +414,55 @@ Key APIs and values:
 
 ::: zone-end
 
-For an agentic user, Teams SDK uses the attachment `ContentUrl` and the agentic user's identity to retrieve the file through Microsoft Graph. For a bot, the SDK uses the short-lived `downloadUrl` supplied in the activity. The file-read APIs shown in this section apply to both routes.
+For an agentic user, Teams SDK uses the attachment `ContentUrl` and the agentic user's identity to retrieve the file through Microsoft Graph's `/shares` endpoint. For a bot, the SDK uses the short-lived `downloadUrl` supplied in the activity. The file-read APIs shown in this section apply to both routes.
+
+### Conversation scope support
+
+The file accessor lists files delivered on the incoming activity. Whether a file is delivered and can be downloaded depends on the conversation scope and whether the app is a traditional bot or an agentic user.
+
+::: zone pivot="teams-sdk-csharp"
+
+Receiving files as an agentic user in group chats and channels is available in Teams SDK for C# version 2.2.0 or later. For an implementation example and agentic-user setup instructions, see the [AI file analysis sample](https://github.com/microsoft/teams.net/tree/main/samples/AIFileAnalysisBot#agentic-users).
+
+::: zone-end
+
+::: zone pivot="teams-sdk-typescript"
+
+Receiving files as an agentic user in group chats and channels is also supported in Teams SDK for TypeScript. For an implementation example and agentic-user setup instructions, see the [AI file analysis sample](https://github.com/microsoft/teams.ts/tree/main/examples/ai-file-analysis#agentic-users).
+
+::: zone-end
+
+::: zone pivot="teams-sdk-python"
+
+Receiving files as an agentic user in group chats and channels is also supported in Teams SDK for Python. For an implementation example and agentic-user setup instructions, see the [AI file analysis sample](https://github.com/microsoft/teams.py/tree/main/examples/ai-file-analysis#agentic-users).
+
+::: zone-end
+
+#### Personal chats
+
+Both traditional bots and agentic users can receive files in personal chats. A traditional bot downloads through the activity's `downloadUrl` and meets the [bot file authentication requirements](#authenticate-bot-file-requests). An agentic user receives a `contentUrl` instead of a pre-authorized download link, and the SDK retrieves the file through Microsoft Graph using the agentic user's credential.
+
+#### Group chats and channels
+
+Only agentic users receive document-file attachments in group chats and channels. The attachment carries a `contentUrl`, and the SDK downloads through Microsoft Graph's `/shares` endpoint using the agentic user's credential. Use the same file listing and download methods as in personal chats.
+
+To deliver the file, the message containing it must @mention the agentic user. Without an @mention, the message isn't delivered to the agentic user.
+
+Users can attach a file by uploading it from a device or selecting an existing item from OneDrive or SharePoint:
+
+| Conversation | Uploaded from a device | Selected from OneDrive or SharePoint |
+| --- | --- | --- |
+| Group chat | Can be downloaded when the agentic user has access. | Can be downloaded when the agentic user has access. |
+| Private channel | Can be downloaded when the agentic user has access. | Delivered as a copy in the channel's site and can be downloaded when the agentic user has access. |
+| Non-private channel | Can be downloaded when the agentic user has access. | Can be refused with HTTP 403 because Teams doesn't grant the agentic user access to the selected item. |
+
+> [!IMPORTANT]
+>
+> The agentic user must already have access to the file, in addition to the consented blueprint permission. An "Anyone" link or an organization-wide sharing link that doesn't explicitly grant the agentic user access isn't sufficient.
+
+Files attached to replies in a channel thread follow the same rules as files attached to a new post.
+
+Traditional bots don't receive document-file attachments in group chats or channels. Because the attachment isn't delivered on the activity, the file accessor doesn't list it.
 
 ### Access the raw file attachment
 
@@ -881,9 +931,11 @@ Publish the updated manifest worldwide by March 1, 2027. Users or admins might b
 
 ## Handle errors
 
-Handle known SDK file errors separately from transport and service failures. For agentic users, handle credential and Graph access errors first because file retrieval depends on the agentic identity and consented blueprint permissions. The expired URL error applies only to bots that download from a `downloadUrl`.
+Handle known SDK file errors separately from transport and service failures. For agentic users, handle credential and Graph access errors first because file retrieval depends on the agentic identity and consented blueprint permissions. Both errors identify the identity involved in the read rather than reporting the file as missing. The expired URL error applies only to bots that download from a `downloadUrl`.
 
 For URLs without a `tempauth` query parameter, bot file upload and download return HTTP 401 if the request doesn't include an access token, the token was acquired with a client secret, or the token was requested for the wrong tenant. Handle a missing tenant ID by falling back to the activity tenant ID, treat authentication failures as configuration issues to investigate, and show users a clear message instead of a broken file experience. For more information, see [Authenticate bot file requests](#authenticate-bot-file-requests).
+
+For an agentic user, a file selected from OneDrive or SharePoint in a non-private channel can produce HTTP 403 when the agentic user hasn't been granted access to that item. Verify file sharing rather than treating the response as an unsupported scope. See [Group chats and channels](#group-chats-and-channels).
 
 ::: zone pivot="teams-sdk-csharp"
 
@@ -893,7 +945,7 @@ For URLs without a `tempauth` query parameter, bot file upload and download retu
 | HTTP 401 | `FileAccessException` | Microsoft Graph or the `downloadUrl` host rejected the token used to retrieve the file. | Agentic users: refresh or correct the token.<br>Bots: verify the token credential and tenant. See [Authenticate bot file requests](#authenticate-bot-file-requests). |
 | HTTP 403 | `FileAccessException` | The identity lacks consent or access to the requested item. | Verify consent, sharing, blueprint permissions, and item access. |
 | Not applicable | `FileUrlExpiredException` | The bot's `downloadUrl` expired before retrieval or re-read. | Ask the user to attach the file again. Download once and reuse `DownloadedFile`. |
-| Not applicable | `FileScopeNotSupportedException` | The high-level file API received an unsupported conversation scope. | Use personal chat or retrieve the stored file through Microsoft Graph. |
+| Not applicable | `FileScopeNotSupportedException` | The high-level file API received a conversation scope unsupported for the calling identity. Agentic users support personal chats, group chats, and channels; traditional bots receive files only in personal chats. | Verify the calling identity and [conversation scope support](#conversation-scope-support), or retrieve the stored file directly through Microsoft Graph. |
 | Not applicable | `FileException` | A known SDK file operation failed for another reason. | Show a general user message and log sanitized diagnostics. |
 | HTTP 5xx | Transport or service error | Microsoft Graph or storage service couldn't complete the request. | Retry according to service guidance and preserve the original exception. |
 
@@ -942,7 +994,7 @@ Key types and values:
 * `FileCredentialException`: Handle missing agentic-user Graph credential configuration.
 * `FileAccessException.Status`: Distinguish rejected tokens from denied access.
 * `FileUrlExpiredException`: Handle an expired `downloadUrl`.
-* `FileScopeNotSupportedException`: Handle unsupported group or channel retrieval.
+* `FileScopeNotSupportedException`: Handle a conversation scope unsupported for the calling identity.
 * `FileException`: Provide fallback handling for known SDK failures.
 
 ::: zone-end
@@ -954,7 +1006,7 @@ Key types and values:
 | Not applicable | `FileCredentialError` | No Graph credential is available for agentic-user file retrieval. | Verify blueprint permissions, administrator consent, and credential configuration. |
 | HTTP 401 or 403 | `FileAccessError` | Microsoft Graph or the `downloadUrl` host rejected the token or denied item access. | Inspect `status`, then verify the token, consent, sharing, and item access. For bots, see [Authenticate bot file requests](#authenticate-bot-file-requests). |
 | Not applicable | `FileUrlExpiredError` | The bot's `downloadUrl` expired before retrieval or re-read. | Ask the user to attach the file again. Download once and reuse the downloaded file. |
-| Not applicable | `FileScopeNotSupportedError` | The high-level API received an unsupported conversation scope. | Use personal chat or retrieve the stored file through Microsoft Graph. |
+| Not applicable | `FileScopeNotSupportedError` | The high-level API received a conversation scope unsupported for the calling identity. Agentic users support personal chats, group chats, and channels; traditional bots receive files only in personal chats. | Verify the calling identity and [conversation scope support](#conversation-scope-support), or retrieve the stored file directly through Microsoft Graph. |
 | Not applicable | `FileError` | A known SDK file operation failed for another reason. | Show a general user message and log sanitized diagnostics. |
 | HTTP 5xx | Transport or service error | Microsoft Graph or storage couldn't complete the request. | Retry according to service guidance and preserve the original error. |
 
@@ -995,7 +1047,7 @@ Key types and values:
 | Not applicable | `FileCredentialError` | No Graph credential is available for agentic-user file retrieval. | Verify blueprint permissions, administrator consent, and credential configuration. |
 | HTTP 401 or 403 | `FileAccessError` | Microsoft Graph or the `downloadUrl` host rejected the token or denied item access. | Inspect `status`, then verify the token, consent, sharing, and item access. For bots, see [Authenticate bot file requests](#authenticate-bot-file-requests). |
 | Not applicable | `FileUrlExpiredError` | The bot's `downloadUrl` expired before retrieval or re-read. | Ask the user to attach the file again. Download once and reuse the downloaded file. |
-| Not applicable | `FileScopeNotSupportedError` | The high-level API received an unsupported conversation scope. | Use personal chat or retrieve the stored file through Microsoft Graph. |
+| Not applicable | `FileScopeNotSupportedError` | The high-level API received a conversation scope unsupported for the calling identity. Agentic users support personal chats, group chats, and channels; traditional bots receive files only in personal chats. | Verify the calling identity and [conversation scope support](#conversation-scope-support), or retrieve the stored file directly through Microsoft Graph. |
 | Not applicable | `FileError` | A known SDK file operation failed for another reason. | Show a general user message and log sanitized diagnostics. |
 | HTTP 5xx | Transport or service error | Microsoft Graph or storage couldn't complete the request. | Retry according to service guidance and preserve the original error. |
 
