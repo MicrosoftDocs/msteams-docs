@@ -322,7 +322,7 @@ To know more about Adaptive Cards, see [Adaptive Cards](/adaptive-cards/).
 
 You can now work with a hero card, which is a multipurpose card used to visually highlight a potential user selection.
 
-Your agent can mention tags in an Adaptive Card posted into channels. For more information, see [Tag mention](../../bots/how-to/conversations/channel-and-group-conversations.md#tag-mention).
+Your agent can mention tags in an Adaptive Card posted in supported standard channels. Tag mentions aren't supported in shared or private channels. For more information, see [Tag mention](../../bots/how-to/conversations/channel-and-group-conversations.md#tag-mention).
 
 ## Hero card
 
