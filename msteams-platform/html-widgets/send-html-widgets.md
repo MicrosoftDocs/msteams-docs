@@ -22,7 +22,7 @@ This guide shows how a Teams agent built with the [Teams SDK](https://microsoft.
 
 ## Prerequisites
 
-- A working TypeScript, C#, or Python agent built with the Teams SDK.
+- A working agent built with the Teams SDK.
 - A public HTTPS endpoint for your agent.
 
 > [!NOTE]
