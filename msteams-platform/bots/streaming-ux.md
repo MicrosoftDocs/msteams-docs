@@ -255,7 +255,7 @@ A stream needs response text or an informative update to create its message. If 
 
 ### Streaming in threads
 
-The first request for a streamed message follows the context-level message placement rules in [Use threads in channels and one-on-one agent chats](how-to/conversations/agent-chat-threads.md#context-routing-and-failures). In a one-on-one chat, a stream responding to an L2 message starts in that thread. A stream responding to L1 starts at the top level. In a channel, the stream starts in the incoming message's thread.
+The first request for a streamed message follows the context-level message placement rules in [Use threads in channels and one-on-one agent chats](how-to/conversations/agent-chat-threads.md#choose-where-a-message-goes). In a one-on-one chat, a stream responding to an L2 message starts in that thread. A stream responding to L1 starts at the top level. In a channel, the stream starts in the incoming message's thread.
 
 The SDK uses the reply chain route only when the incoming activity supplies the reply chain and containing chat or channel IDs. Without those IDs, it uses the incoming conversation. Only the first request uses the reply chain route. Later chunks use the incoming conversation and the stream ID returned by the first request.
 
