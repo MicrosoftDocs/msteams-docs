@@ -63,10 +63,10 @@ Once an agent begins emitting streamed content, any further informative updates 
 
 [Extended Markdown mode](how-to/format-your-bot-messages.md) is compatible with message content streaming and enables progressively rendered formatting.
 
-Streams time out two minutes after the agent writes the first informative update or content chunk. After that, the service rejects further chunks for that message with a `403 ContentStreamNotAllowed` error and the message `Content stream finished due to exceeded streaming time.` Pacing requests doesn't extend this wall-clock limit.
+Streams time out 10 minutes after the agent writes the first informative update or content chunk. After that, the service rejects further chunks for that message with a `403 ContentStreamNotAllowed` error and the message `Content stream finished due to exceeded streaming time.` Pacing requests doesn't extend this wall-clock limit.
 
 > [!IMPORTANT]
-> An informative update starts the same two-minute window as a response chunk. If lengthy preparation is required before any output is available, complete that work before opening the stream so that it doesn't consume the streaming window.
+> An informative update starts the same 10-minute window as a response chunk. If lengthy preparation is required before any output is available, complete that work before opening the stream so that it doesn't consume the streaming window.
 
 Informative updates and message content streaming are intended for responding to specific user messages within the context of the received message's activity handler. They're not supported in [proactive messaging scenarios](how-to/conversations/send-proactive-messages.md).
 
@@ -112,30 +112,30 @@ The emitted content can include markdown headings, task lists, and emphasis to i
 
 ### Informative updates and cancellation
 
-Call `writer.SendInformativeUpdateAsync()` before sending response content. In SDK 2.1, calling it after the first response chunk throws `InvalidOperationException`.
+Call `writer.SendInformativeUpdateAsync()` before sending response content. In SDK 2.1 or later, calling it after the first response chunk throws `InvalidOperationException`.
 
-The SDK detects that a user stopped the stream from the service's response to a chunk. After detection, `writer.Cancelled` is `true`, and `AppendResponseAsync()`, `SendInformativeUpdateAsync()`, and `FinalizeResponseAsync()` return without sending. Check `writer.Cancelled` to stop the remaining generation work.
+In SDK 2.1, the SDK could detect when a user stopped a stream and set `writer.Cancelled` to `true`. This behavior isn't available in SDK 2.2 or later: Teams removed the stream Stop button, and `writer.Cancelled` is obsolete and always returns `false`. Don't rely on this property to stop generation. For details, see the [Teams SDK for .NET 2.2 release notes](https://github.com/microsoft/teams.net/releases/tag/v2.2.0).
 
 `FinalizeResponseAsync()` also accepts a final activity that contains only attachments. If no streamed message exists, the SDK sends that activity as a new message.
 
 ### Chunk pacing and errors
 
-In SDK 2.1, `TeamsStreamingWriter` accumulates response text and paces streamed sends roughly 500 milliseconds apart. Each `AppendResponseAsync()` call appends its chunk to the buffer, but if less than 500 milliseconds has passed since the previous send, the call returns without sending. Otherwise, it sends the accumulated text inline as part of the awaited call.
+In SDK 2.1 or later, `TeamsStreamingWriter` accumulates response text and paces streamed sends roughly 500 milliseconds apart. Each `AppendResponseAsync()` call appends its chunk to the buffer, but if less than 500 milliseconds has passed since the previous send, the call returns without sending. Otherwise, it sends the accumulated text inline as part of the awaited call.
 
 There's no trailing timer. A final chunk buffered within that interval is sent by the next eligible `AppendResponseAsync()` call or by `FinalizeResponseAsync()`. Always finalize the response to flush the remaining text. Don't add a delay for each generated token; the streaming path already handles pacing.
 
-`TeamsStreamingWriter` doesn't retry failed sends. It handles timed-out or user-cancelled streams internally, but other streaming errors propagate to the handler.
+`TeamsStreamingWriter` doesn't retry failed sends. In SDK 2.2 or later, it handles streaming timeouts internally, but other streaming errors propagate to the handler.
 
 ### Handle a streaming timeout
 
-If a stream exceeds the two-minute limit, `writer.TimedOut` becomes `true`. The SDK stops sending streamed chunks but continues buffering generated text. Calling `writer.FinalizeResponseAsync()` updates the original message in place with the full buffered text, so the response isn't lost when streaming times out.
+In SDK 2.2 or later, if a stream exceeds the 10-minute limit, `writer.TimedOut` becomes `true`. The SDK stops sending streamed chunks but continues buffering generated text. Calling `writer.FinalizeResponseAsync()` updates the original message in place with the full buffered text, so the response isn't lost when streaming times out.
 
-### Continue a response beyond two minutes
+### Continue a response beyond 10 minutes
 
-For a long-running response, hand off from streaming to ordinary message updates before the two-minute window closes. This pattern uses the SDK 2.1 `TeamsStreamingWriter`:
+For a long-running response, hand off from streaming to ordinary message updates before the 10-minute window closes. This pattern uses `TeamsStreamingWriter` in SDK 2.2 or later:
 
 1. Track elapsed time from the first informative update or response chunk, not from the start of the handler.
-1. Stream normally, then call `writer.FinalizeResponseAsync()` before the limit, for example after 110 seconds. Keep track of whether the handoff has occurred separately from the follow-up message ID.
+1. Stream normally, then call `writer.FinalizeResponseAsync()` before the limit, for example after nine minutes. Keep track of whether the handoff has occurred separately from the follow-up message ID.
 1. Send one follow-up message with `context.SendAsync()` and retain its returned `SendActivityResponse.Id`. Include only text generated after the handoff, because the finalized streamed message already contains the earlier text.
 1. Accumulate subsequent text and edit the follow-up message with `context.Api.Conversations.UpdateActivityAsync()`, using the conversation ID and the follow-up message ID. Pace these edits in seconds, for example every three seconds, rather than sending an update for each token.
 1. When generation ends, send a final update with all remaining continuation text. If no handoff was needed, finalize the stream instead.
@@ -148,7 +148,7 @@ Ordinary activity updates aren't subject to the streaming time limit, but they r
 
 ### Start another streamed message
 
-Calling `writer.AppendResponseAsync()` after finalizing a stream resets the writer's buffered state and starts a separate message with a new stream ID and a new two-minute window. It doesn't reopen or extend the finalized message. Use this for a genuinely separate answer, not to extend the streaming window for a single response.
+In SDK 2.2 or later, calling `writer.AppendResponseAsync()` after finalizing a stream resets the writer's buffered state and starts a separate message with a new stream ID and a new 10-minute window. It doesn't reopen or extend the finalized message. Use this for a genuinely separate answer, not to extend the streaming window for a single response.
 
 ::: zone-end
 
@@ -392,7 +392,7 @@ The following are the success and error codes:
 | `400` | `BadRequest` | Depending on the scenario, you might encounter various error messages such as `Start streaming activities should include text` | The incoming payload doesn't adhere to or contain the necessary values. |
 | `403` | `ContentStreamNotAllowed` | `Content stream is not allowed` | The streaming API feature isn't allowed for the user or agent. |
 | `403` | `ContentStreamNotAllowed` | `Content stream is not allowed on an already completed streamed message` | An agent can't continuously stream on a message that has already streamed and completed. |
-| `403` | `ContentStreamNotAllowed` | `Content stream finished due to exceeded streaming time.` | The agent exceeded the two-minute streaming limit, measured from the first informative update or content chunk. |
+| `403` | `ContentStreamNotAllowed` | `Content stream finished due to exceeded streaming time.` | The agent exceeded the 10-minute streaming limit, measured from the first informative update or content chunk. |
 | `403` | `ContentStreamNotAllowed` | `Message size too large` | The agent sent a message that exceeds the current [message size](~/bots/how-to/format-your-bot-messages.md) restriction. |
 | `403` | `ContentStreamNotAllowed` | `Request streamed content should contain the previously streamed content` | The incoming content for the stream message does not contain what has been already streamed. |
 | `429` | NA | `API calls quota exceeded` | The number of messages streamed by the agent has exceeded quota. |
