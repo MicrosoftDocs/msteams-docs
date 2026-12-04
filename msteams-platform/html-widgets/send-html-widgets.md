@@ -4,15 +4,13 @@ description: Learn how to build and send HTML widgets for your Teams bots
 ms.localizationpriority: high
 author: nickwalkmsft
 ms.topic: reference
-ms.date: 12/02/2026
+ms.date: 12/04/2026
 zone_pivot_groups: teams-sdk-languages
 ---
 
 # Send HTML widgets
 
 HTML widgets are interactive HTML documents that bots and agents send inside Teams messages. They let users work with results, such as selecting an item or updating a form, without leaving the conversation. Widgets are built on top of the [MCP Apps standard](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx).
-
-Prefer Adaptive Cards when their built-in controls meet your needs. Use HTML widgets when you need custom HTML layouts, complex state, or interactions beyond what cards support. For help choosing a format, see [Teams agent message format guidance](../agents-in-teams/agent-message-format-guidance.md).
 
 This guide shows how a Teams agent built with the [Teams SDK](https://microsoft.github.io/teams-sdk/) can:
 
@@ -27,33 +25,33 @@ This guide shows how a Teams agent built with the [Teams SDK](https://microsoft.
 
 > [!NOTE]
 > HTML widgets are a [preview](/microsoftteams/platform/developer-preview-features) feature. The Teams SDK marks the related APIs as experimental, and they may change.
-
-::: zone pivot="teams-sdk-typescript"
-
-Widget types and helpers are annotated `@experimental` with the diagnostic name `ExperimentalTeamsHtmlWidget`.
-
-The helper APIs in this walkthrough are available in `@microsoft/teams.apps` and `@microsoft/teams.api` version 2.2.1.
-
-::: zone-end
-
-::: zone pivot="teams-sdk-csharp"
-
-Widget types and helpers use the `ExperimentalTeamsHtmlWidget` compiler diagnostic. To opt in, add the following property to a `<PropertyGroup>` in your agent's `.csproj` file, as in the [SDK HTML widget sample](https://github.com/microsoft/teams.net/blob/main/samples/HtmlWidgetBot/HtmlWidgetBot.csproj):
-
-```xml
-<NoWarn>$(NoWarn);ExperimentalTeamsHtmlWidget</NoWarn>
-```
-
-- `$(NoWarn)` preserves diagnostics your project already suppresses.
-- `ExperimentalTeamsHtmlWidget` suppresses the diagnostic for these preview APIs. It doesn't make them stable or enable the feature in Teams.
-
-::: zone-end
-
-::: zone pivot="teams-sdk-python"
-
-Widget types and helpers use `@experimental` (`ExperimentalTeamsHtmlWidget`), which emits a runtime preview warning when you use them.
-
-::: zone-end
+>
+> ::: zone pivot="teams-sdk-typescript"
+>
+> Widget types and helpers are annotated `@experimental` with the diagnostic name `ExperimentalTeamsHtmlWidget`.
+>
+> The helper APIs in this walkthrough are available in `@microsoft/teams.apps` and `@microsoft/teams.api` version 2.2.1.
+>
+> ::: zone-end
+>
+> ::: zone pivot="teams-sdk-csharp"
+>
+> Widget types and helpers use the `ExperimentalTeamsHtmlWidget` compiler diagnostic. To opt in, add the following property to a `<PropertyGroup>` in your agent's `.csproj` file, as in the [SDK HTML widget sample](https://github.com/microsoft/teams.net/blob/main/samples/HtmlWidgetBot/HtmlWidgetBot.csproj):
+>
+> ```xml
+> <NoWarn>$(NoWarn);ExperimentalTeamsHtmlWidget</NoWarn>
+> ```
+>
+> - `$(NoWarn)` preserves diagnostics your project already suppresses.
+> - `ExperimentalTeamsHtmlWidget` suppresses the diagnostic for these preview APIs. It doesn't make them stable or enable the feature in Teams.
+>
+> ::: zone-end
+>
+> ::: zone pivot="teams-sdk-python"
+>
+> Widget types and helpers use `@experimental` (`ExperimentalTeamsHtmlWidget`), which emits a runtime preview warning when you use them.
+>
+> ::: zone-end
 
 ## The example: a dice roller
 
@@ -78,11 +76,11 @@ A widget is an HTML document that Teams renders inside a sandboxed iframe in the
 | Piece      | What it is                                                         | Responsibilities                                                              |
 | ---------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
 | **Widget** | One HTML file with inline CSS and plain JavaScript. No frameworks. | Performs the handshake with Teams, reports its height, and calls tools.       |
-| **Agent**    | TypeScript, C#, or Python code in your existing Teams SDK agent.                    | Sends the widget in an extended Markdown message, and answers its tool calls. |
+| **Agent**    | Code in your existing Teams SDK agent.                    | Sends the widget in an extended Markdown message, and answers its tool calls. |
+
+::: zone pivot="teams-sdk-typescript"
 
 ## Project layout
-
-The TypeScript walkthrough uses the following layout. For C# and Python, deploy the same `widgets/dice-widget.html` file with your agent and use the language-specific examples below. The widget's HTML and browser-side JavaScript are the same in all three languages.
 
 ```text
 widgets/
@@ -95,6 +93,8 @@ src/
     correlation.ts     # Optional: identifies which widget made a tool call
     mcp-widgets.ts     # Optional: shows widgets from MCP servers
 ```
+
+::: zone-end
 
 ---
 
