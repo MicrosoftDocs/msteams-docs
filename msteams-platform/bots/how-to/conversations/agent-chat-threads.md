@@ -112,7 +112,7 @@ The SDK uses the incoming activity's `channelData` to route responses, not a par
 - **One-on-one chat:** For an incoming activity classified as L2, the SDK sends a message response through the chat's reply chain route. For L1, it sends to the incoming conversation. A failed reply chain request propagates the error to the handler without sending through another route.
 - **Missing IDs:** If the root message ID or containing chat or channel ID is missing, the SDK sends to the incoming conversation instead of using the reply chain route. In a channel, that conversation can still identify the thread.
 
-These placement rules apply to message responses, not ordinary typing indicators. For streamed responses, see [Streaming in threads](../../streaming-ux.md#streaming-in-threads).
+These placement rules apply to message responses, not ordinary typing indicators. For streamed responses, see [Stream agent messages](../../streaming-ux.md).
 
 In chats, the same rules apply to messages sent from edit, delete, reaction, card action, dialog, and feedback handlers. The SDK determines placement relative to the message the event acts on. See [Identify the incoming activity's level](#identify-the-incoming-activitys-level) for the fields used for each activity.
 
