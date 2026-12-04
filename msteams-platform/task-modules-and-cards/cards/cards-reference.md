@@ -3,14 +3,29 @@ title: Create & Explore Card Types in Teams
 description: In this module, learn about cards and card actions available to bots in Teams, and how to create hero, thumbnail, and Adaptive Cards.
 ms.localizationpriority: high
 ms.topic: reference
-ms.date: 10/13/2026
+ms.date: 12/04/2026
 ---
 
 # Types of cards
 
-Adaptive, hero, list, connector card for Microsoft 365 Groups, receipt, sign in, and thumbnail cards and card collections are supported in bots for Microsoft Teams. They're based on cards defined by the Bot Framework, but Teams doesn't support all Bot Framework cards and has added some of its own.
+Cards let your Teams app post rich, actionable content (text, images, buttons and inputs) in a conversation. This article describes each card type Teams supports, where you can use it and its properties and limits. It also covers sending several cards as a carousel or list.
 
-Before you identify the different card types, understand how to create a hero card, thumbnail card, or Adaptive Card.
+## Card types
+
+You can identify and use different types of cards based on your application requirements. The following table shows the types of cards available to you:
+
+| Card type | Description |
+| --- | --- |
+| [Adaptive Card](#adaptive-card) | This card is highly customizable and can contain any combination of text, speech, images, buttons, and input fields. |
+| [Hero card](#hero-card) | This card typically contains a single large image, one or more buttons, and a small amount of text. |
+| [List card](#list-card) | This card contains a scrolling list of items. |
+| [Connector card for Microsoft 365 Groups](#connector-card-for-microsoft-365-groups) | This card has a flexible layout with multiple sections, fields, images, and actions. |
+| [Receipt card](#receipt-card) | This card provides a receipt to the user. |
+| [Signin card](#sign-in-card) | This card enables a bot to request that a user signs in. |
+| [Thumbnail card](#thumbnail-card) | This card typically contains a single thumbnail image, some short text, and one or more buttons. |
+| [Card collections](#card-collections) | This card collection is used to return multiple items in a single response. |
+
+Now let us understand how to create a hero card, thumbnail card, or Adaptive Card.
 
 ## Create a hero card, thumbnail card, or Adaptive Card
 
@@ -39,20 +54,6 @@ You can find additional information on how to use cards in the documentation for
   * [Add cards as attachments to messages](/azure/bot-service/bot-builder-howto-add-media-attachments?view=azure-bot-service-4.0&tabs=javascript&preserve-view=true#send-an-adaptive-card).
   * [Cards sample code Bot Builder v4](https://github.com/microsoft/BotBuilder-Samples/tree/main/samples/javascript_nodejs/06.using-cards).
 
-## Card types
-
-You can identify and use different types of cards based on your application requirements. The following table shows the types of cards available to you:
-
-| Card type | Description |
-| --- | --- |
-| [Adaptive Card](#adaptive-card) | This card is highly customizable and can contain any combination of text, speech, images, buttons, and input fields. |
-| [Hero card](#hero-card) | This card typically contains a single large image, one or more buttons, and a small amount of text. |
-| [List card](#list-card) | This card contains a scrolling list of items. |
-| [Connector card for Microsoft 365 Groups](#connector-card-for-microsoft-365-groups) | This card has a flexible layout with multiple sections, fields, images, and actions. |
-| [Receipt card](#receipt-card) | This card provides a receipt to the user. |
-| [Signin card](#sign-in-card) | This card enables a bot to request that a user signs in. |
-| [Thumbnail card](#thumbnail-card) | This card typically contains a single thumbnail image, some short text, and one or more buttons. |
-| [Card collections](#card-collections) | This card collection is used to return multiple items in a single response. |
 
 ## Features that support different card types
 
