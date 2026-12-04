@@ -887,8 +887,7 @@ The following code shows an example of a carousel collection:
               {
                 "type": "TextBlock",
                 "text": "The bot can send notifications \r\rto remind you about the latest \r\r events and trainings",
-                "wrap": true,
-                "maxWidth": 2
+                "wrap": true
               },
               {
                 "type": "ColumnSet",
