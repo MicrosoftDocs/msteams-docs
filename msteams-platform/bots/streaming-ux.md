@@ -1,7 +1,7 @@
 ---
 title: Stream Agent Messages
 description: Stream agent messages in Microsoft Teams to show real-time informative updates and progressive responses. Learn how to implement streaming with Teams SDK or REST API.
-ms.date: 12/02/2026
+ms.date: 10/28/2026
 ms.topic: article
 zone_pivot_groups: teams-sdk-languages
 ---
@@ -180,73 +180,6 @@ async def handle_message(ctx: ActivityContext[MessageActivity]):
         await asyncio.sleep(0.5)
         ctx.stream.emit(MessageActivityInput(text=message).with_text_format("extendedmarkdown"))
 ```
-
-::: zone-end
-
-### Informative updates and attachments
-
-> [!NOTE]
-> Teams no longer supports stopping a streamed message. Starting with Teams SDK 2.2, the SDK's stream cancellation APIs are deprecated, and the cancellation property always returns `false`. Don't rely on them to stop generation.
-
-::: zone pivot="teams-sdk-csharp"
-
-`writer.SendInformativeUpdateAsync()` throws `InvalidOperationException` if response content has already started.
-
-`writer.Cancelled` is obsolete in SDK 2.2 and later and always returns `false`. Remove any code that depends on it.
-
-`FinalizeResponseAsync()` accepts a final activity containing only attachments. If no streamed message exists, it sends that activity as a new message.
-
-::: zone-end
-
-::: zone pivot="teams-sdk-typescript"
-
-`stream.update()` is ignored after response text has accumulated.
-
-`stream.canceled` and `StreamCancelledError` are deprecated in SDK 2.2 and later. `stream.canceled` always returns `false`. Remove any code that depends on them.
-
-A stream needs response text or an informative update to create its message. If its only output is attachments, `stream.close()` doesn't create a message. Use `send()` to send those attachments instead.
-
-::: zone-end
-
-::: zone pivot="teams-sdk-python"
-
-`ctx.stream.update()` is ignored after response text has accumulated.
-
-`ctx.stream.canceled` is deprecated in SDK 2.2 and later and always returns `False`. `ctx.stream.emit()` no longer raises `StreamCancelledError`. Remove any code that depends on stream cancellation.
-
-A stream needs response text or an informative update to create its message. If its only output is attachments, `ctx.stream.close()` doesn't create a message. Use `ctx.send()` to send those attachments instead.
-
-::: zone-end
-
-### Streaming in threads
-
-The first request for a streamed message follows the context-level message placement rules in [Use threads in channels and one-on-one agent chats](how-to/conversations/agent-chat-threads.md#context-routing-and-failures). In a one-on-one chat, a stream responding to an L2 message starts in that thread. A stream responding to L1 starts at the top level. In a channel, the stream starts in the incoming message's thread.
-
-The SDK uses the reply chain route only when the incoming activity supplies the reply chain and containing chat or channel IDs. Without those IDs, it uses the incoming conversation. Only the first request uses the reply chain route. Later chunks use the incoming conversation and the stream ID returned by the first request.
-
-If the first reply chain request returns HTTP `404` in a channel, the SDK retries through the incoming conversation, keeping the stream in the channel thread. It doesn't fall back in a one-on-one chat.
-
-::: zone pivot="teams-sdk-csharp"
-
-Create the writer with `TeamsStreamingWriter.CreateFromContext(context)` to apply this placement. The routing options are internal, so a writer can't otherwise be started in a reply chain.
-
-The first request can be sent by `AppendResponseAsync()`, `SendInformativeUpdateAsync()`, or `FinalizeResponseAsync()`. An error from that request is thrown by the awaited call.
-
-::: zone-end
-
-::: zone pivot="teams-sdk-typescript"
-
-The handler's `stream` already has this placement configured. For a custom activity sender, `IActivitySender.createStream(ref, options)` accepts the experimental `StreamOptions` type with `replyChain: { chatOrChannelId, replyChainId }`. The channel `404` fallback applies only when `ref.conversation.conversationType` is `channel`.
-
-An error from the first chunk is logged rather than thrown by `stream.emit()`.
-
-::: zone-end
-
-::: zone pivot="teams-sdk-python"
-
-The handler's `ctx.stream` already has this placement configured. When constructing an `HttpStream` yourself, pass `StreamOptions(StreamReplyChain(chat_or_channel_id, reply_chain_id))` as `options`. Both option types are experimental.
-
-The first chunk is sent by a background task. An error from that request is raised in that task, not by `ctx.stream.emit()`.
 
 ::: zone-end
 
