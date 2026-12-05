@@ -221,7 +221,7 @@ async def handle_message(ctx: ActivityContext[MessageActivity]):
 ### Informative updates and attachments
 
 > [!NOTE]
-> Teams no longer supports stopping a streamed message. Starting with Teams SDK 2.2, the SDK's stream cancellation APIs are deprecated, and the cancellation property always returns `false`. Don't rely on them to stop generation.
+> Teams no longer supports stopping a streamed message through stream cancellation. Starting with Teams SDK 2.2, the SDK's stream cancellation APIs are deprecated, and the cancellation property always returns `false`. Don't rely on them to stop generation. To remove an informative update from the UI, [delete the streaming informative message](#delete-a-streaming-informative-message) instead.
 
 ::: zone pivot="teams-sdk-csharp"
 
@@ -385,6 +385,19 @@ POST /conversations/<conversationId>/activities HTTP/1.1
     }
   ],
 }
+```
+
+### Delete a streaming informative message
+
+If your agent decides that an informative update is no longer needed while it's streaming, delete the streaming message to remove the informative update directly from the Teams UI.
+
+Use the activity ID returned in the `id` property of the initial `201 Created` response. This is the same value used as `streamId` in subsequent streaming requests, not the ID of the user message the agent is responding to.
+
+Send the following request using the conversation's `serviceUrl` and `conversationId`, and a Bot Connector access token:
+
+```http
+DELETE {serviceUrl}/v3/conversations/{conversationId}/activities/{activityId}
+Authorization: Bearer {bot-connector-token}
 ```
 
 ### Close the stream
